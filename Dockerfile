@@ -32,6 +32,15 @@ RUN npx prisma generate
 RUN npm run build
 
 # ---------------------------------------------------------------------------
+# Stage 2b: Isolated Prisma CLI with all transitive dependencies
+# (Prisma 6.19+ requires @prisma/config deps like c12, effect, iconv-lite)
+# ---------------------------------------------------------------------------
+FROM node:20-alpine AS prisma-cli
+RUN apk add --no-cache libc6-compat openssl
+WORKDIR /opt/prisma-cli
+RUN npm install --no-save prisma@6.19.3
+
+# ---------------------------------------------------------------------------
 # Stage 3: Production runner
 # ---------------------------------------------------------------------------
 FROM node:20-alpine AS runner
@@ -52,13 +61,14 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Copy Prisma schema, seeds, migrations (if any), and runtime CLI + bcryptjs
-# so migrations & idempotent seeding run without downloading from npm registry
+# Copy Prisma schema, seeds, migrations, runtime client deps, and bcryptjs
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/client ./node_modules/@prisma/client
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bcryptjs ./node_modules/bcryptjs
+
+# Copy complete isolated Prisma CLI tree so migrations run offline without missing deps
+COPY --from=prisma-cli --chown=nextjs:nodejs /opt/prisma-cli/node_modules /opt/prisma-cli/node_modules
 
 # Copy entrypoint script (must have LF line endings)
 COPY --chown=nextjs:nodejs docker-entrypoint.sh ./docker-entrypoint.sh
