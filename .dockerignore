@@ -1,0 +1,38 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build artifacts
+.next
+out
+build
+dist
+*.tsbuildinfo
+
+# Local env & secrets
+.env
+.env*.local
+
+# Git & IDE
+.git
+.gitignore
+.vscode
+.idea
+
+# Testing & logs
+coverage
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docs & local scratch
+README.md
+COOLIFY-DEPLOY.md
+design-system
+.agents

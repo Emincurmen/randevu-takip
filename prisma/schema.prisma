@@ -1,0 +1,652 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum BusinessType {
+  BEAUTY_SALON
+  HAIR_SALON
+  BARBER
+  CLINIC
+  DENTAL
+  DIETITIAN
+  WELLNESS
+  CONSULTING
+  CUSTOM
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  PAID
+  PENDING
+  OVERDUE
+  REFUNDED
+}
+
+enum CallProvider {
+  NETGSM_SANTRAL
+  CUSTOM_SIP
+  MOCK
+}
+
+enum CallScheduleMode {
+  FIXED_DAILY_TIME
+  HOURS_BEFORE_APPOINTMENT
+}
+
+enum CallDispatchMode {
+  BATCH_ALL
+  PACED_PER_MINUTE
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  UNSPECIFIED
+}
+
+enum CommunicationPreference {
+  WHATSAPP
+  PHONE
+  SMS
+  ANY
+}
+
+enum PreferredTimeOfDay {
+  MORNING
+  AFTERNOON
+  EVENING
+  ANY
+}
+
+enum PriceSensitivity {
+  LOW
+  MEDIUM
+  HIGH
+  UNKNOWN
+}
+
+enum CustomerNoteType {
+  GENERAL
+  PREFERENCE
+  WARNING
+  FOLLOW_UP
+}
+
+enum AppointmentSource {
+  CRM
+  WEBSITE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum ConfirmationMethod {
+  NONE
+  MANUAL_CRM
+  WHATSAPP_MANUAL
+  PBX_DTMF
+}
+
+enum CallQueueStatus {
+  PENDING
+  QUEUED
+  CALLING
+  CONFIRMED_DTMF
+  DECLINED_DTMF
+  NO_ANSWER
+  FAILED
+  SKIPPED_MANUAL
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+enum NotificationType {
+  AUTO_COMPLETED
+  NEW_BOOKING
+  APPOINTMENT_CANCELLED
+  SUBSCRIPTION_WARNING
+}
+
+enum NotificationStatus {
+  UNREAD
+  ACKNOWLEDGED
+  RESOLVED_CANCELLED
+  RESOLVED_NO_SHOW
+}
+
+// ---------------------------------------------------------------------------
+// 1. Subscription Plans (Platform-wide)
+// ---------------------------------------------------------------------------
+
+model SubscriptionPlan {
+  id                     String   @id @default(cuid())
+  code                   String   @unique
+  name                   String
+  description            String   @default("")
+  monthlyPrice           Int
+  yearlyPrice            Int
+  maxStaff               Int
+  maxMonthlyAppointments Int?
+  includesCallModule     Boolean  @default(false)
+  includesPublicBooking  Boolean  @default(true)
+  includesAnalytics      Boolean  @default(true)
+  isActive               Boolean  @default(true)
+  sortOrder              Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  subscriptions TenantSubscription[]
+}
+
+// ---------------------------------------------------------------------------
+// 2. Tenants
+// ---------------------------------------------------------------------------
+
+model Tenant {
+  id              String       @id @default(cuid())
+  name            String
+  slug            String       @unique
+  businessType    BusinessType @default(BEAUTY_SALON)
+  terminology     Json
+  phone           String       @default("")
+  address         String       @default("")
+  email           String       @default("")
+  timezone        String       @default("Europe/Istanbul")
+  currency        String       @default("TRY")
+  bookingSiteUrl  String       @default("")
+  allowedOrigins  String       @default("")
+  isActive        Boolean      @default(true)
+  suspendedReason String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  subscription          TenantSubscription?
+  invoices              SubscriptionInvoice[]
+  settings              TenantSettings?
+  callIntegration       TenantCallIntegration?
+  users                 User[]
+  services              Service[]
+  serviceSpecialists    ServiceSpecialist[]
+  customers             Customer[]
+  customerNotes         CustomerNote[]
+  appointmentGroups     AppointmentGroup[]
+  appointments          Appointment[]
+  callQueueItems        AppointmentCallQueue[]
+  transactions          Transaction[]
+  transactionStaffShare TransactionStaffShare[]
+  notifications         Notification[]
+  activityLogs          ActivityLog[]
+}
+
+// ---------------------------------------------------------------------------
+// 3. Tenant Subscription & 4. Invoices
+// ---------------------------------------------------------------------------
+
+model TenantSubscription {
+  id                   String             @id @default(cuid())
+  tenantId             String             @unique
+  planId               String
+  billingCycle         BillingCycle       @default(MONTHLY)
+  status               SubscriptionStatus @default(TRIAL)
+  startsAt             DateTime
+  endsAt               DateTime
+  autoRenew            Boolean            @default(true)
+  priceAmount          Int
+  callModuleEnabled    Boolean            @default(false)
+  publicBookingEnabled Boolean            @default(true)
+  analyticsEnabled     Boolean            @default(true)
+  notes                String             @default("")
+  updatedById          String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan      @relation(fields: [planId], references: [id])
+  invoices SubscriptionInvoice[]
+
+  @@index([status, endsAt])
+}
+
+model SubscriptionInvoice {
+  id             String        @id @default(cuid())
+  tenantId       String
+  subscriptionId String
+  planName       String
+  billingCycle   BillingCycle
+  amount         Int
+  currency       String        @default("TRY")
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         InvoiceStatus @default(PENDING)
+  paymentMethod  String        @default("")
+  notes          String        @default("")
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// 5. Tenant Settings & 6. PBX Call Integration
+// ---------------------------------------------------------------------------
+
+model TenantSettings {
+  id                          String   @id @default(cuid())
+  tenantId                    String   @unique
+  workingHours                Json
+  serviceRecoveryMinutes      Int      @default(20)
+  schedulingSlotMinutes       Int      @default(30)
+  crossStaffTransitionMinutes Int      @default(10)
+  autoCompleteEnabled         Boolean  @default(true)
+  autoCompleteGraceMinutes    Int      @default(0)
+  whatsappDefaultTemplateId   String   @default("polite_confirmation")
+  whatsappCustomTemplate      String   @default("")
+  themeConfig                 Json
+  updatedById                 String?
+  updatedAt                   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model TenantCallIntegration {
+  id                     String           @id @default(cuid())
+  tenantId               String           @unique
+  isEnabled              Boolean          @default(false)
+  provider               CallProvider     @default(MOCK)
+  netgsmNumber           String           @default("")
+  pbxBaseUrl             String           @default("")
+  pbxApiKey              String           @default("")
+  pbxWebhookSecret       String           @default("")
+  scheduleMode           CallScheduleMode @default(FIXED_DAILY_TIME)
+  dailyCallTime          String           @default("18:00")
+  hoursBeforeAppointment Int              @default(4)
+  dispatchMode           CallDispatchMode @default(BATCH_ALL)
+  callsPerMinute         Int              @default(1)
+  maxRetryCount          Int              @default(2)
+  retryIntervalMinutes   Int              @default(15)
+  ivrPromptScript        String           @default("")
+  dtmfConfirmKey         String           @default("1")
+  dtmfCancelKey          String           @default("2")
+  updatedAt              DateTime         @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// 7. Users & 8. Sessions
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  tenantId      String?
+  isSuperAdmin  Boolean   @default(false)
+  fullName      String
+  email         String    @unique
+  phone         String    @default("")
+  passwordHash  String
+  avatarUrl     String?
+  role          UserRole  @default(STAFF)
+  isActive      Boolean   @default(true)
+  isBookable    Boolean   @default(true)
+  permissions   Json
+  themeOverride Json?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant             Tenant?             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions           Session[]
+  serviceSpecialists ServiceSpecialist[]
+
+  @@index([tenantId, isActive, fullName])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// 9. Services & Specialists
+// ---------------------------------------------------------------------------
+
+model Service {
+  id              String   @id @default(cuid())
+  tenantId        String
+  name            String
+  description     String   @default("")
+  category        String   @default("Genel")
+  durationMinutes Int
+  price           Decimal  @db.Decimal(10, 2)
+  colorTag        String?
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialists ServiceSpecialist[]
+
+  @@index([tenantId, isActive, category])
+}
+
+model ServiceSpecialist {
+  serviceId String
+  userId    String
+  tenantId  String
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, userId])
+  @@index([tenantId, userId])
+}
+
+// ---------------------------------------------------------------------------
+// 10. Customers & Customer Notes
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id                      String                  @id @default(cuid())
+  tenantId                String
+  fullName                String
+  phoneRaw                String
+  phoneNormalized         String
+  email                   String                  @default("")
+  birthDate               DateTime?
+  gender                  Gender                  @default(UNSPECIFIED)
+  isArchived              Boolean                 @default(false)
+  tags                    String[]                @default([])
+  communicationPreference CommunicationPreference @default(WHATSAPP)
+  preferredTimeOfDay      PreferredTimeOfDay      @default(ANY)
+  priceSensitivity        PriceSensitivity        @default(UNKNOWN)
+  positiveTraits          String[]                @default([])
+  negativeTraits          String[]                @default([])
+  goodTraitsNote          String                  @default("")
+  badTraitsNote           String                  @default("")
+  allergiesOrSensitivities String                 @default("")
+  aiProfileSummary        String                  @default("")
+  totalSpent              Decimal                 @default(0) @db.Decimal(12, 2)
+  visitCount              Int                     @default(0)
+  noShowCount             Int                     @default(0)
+  cancelCount             Int                     @default(0)
+  lastVisitAt             DateTime?
+  avgDaysBetweenVisits    Float?
+  createdBy               String                  @default("system")
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  notes             CustomerNote[]
+  appointmentGroups AppointmentGroup[]
+  appointments      Appointment[]
+  transactions      Transaction[]
+
+  @@unique([tenantId, phoneNormalized])
+  @@index([tenantId, fullName])
+  @@index([tenantId, lastVisitAt])
+}
+
+model CustomerNote {
+  id         String           @id @default(cuid())
+  tenantId   String
+  customerId String
+  authorId   String
+  authorName String
+  type       CustomerNoteType @default(GENERAL)
+  text       String
+  isPinned   Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 11. Appointment Groups & Appointment Legs
+// ---------------------------------------------------------------------------
+
+model AppointmentGroup {
+  id                     String            @id @default(cuid())
+  tenantId               String
+  customerId             String
+  date                   String
+  source                 AppointmentSource @default(CRM)
+  notes                  String            @default("")
+  rescheduledFromGroupId String?
+  createdById            String?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  tenant         Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer       Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+  callQueueItems AppointmentCallQueue[]
+  transaction    Transaction?
+
+  @@index([tenantId, date])
+  @@index([tenantId, customerId])
+}
+
+model Appointment {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  groupId            String
+  legIndex           Int
+  legCount           Int
+  customerId         String
+  customerName       String
+  customerPhone      String
+  staffId            String
+  staffName          String
+  servicesSnapshot   Json
+  rawDurationMinutes Int
+  durationMinutes    Int
+  date               String
+  startTime          String
+  endTime            String
+  status             AppointmentStatus  @default(PENDING)
+  price              Decimal            @db.Decimal(10, 2)
+  cancelledReason    String?
+  confirmedAt        DateTime?
+  confirmedById      String?
+  confirmationMethod ConfirmationMethod @default(NONE)
+  whatsappSentAt     DateTime?
+  whatsappSentById   String?
+  whatsappSentCount  Int                @default(0)
+  autoCompletedAt    DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  group    AppointmentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  customer Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, date, startTime])
+  @@index([tenantId, staffId, date])
+  @@index([tenantId, status, date])
+  @@index([tenantId, customerId, date])
+  @@index([groupId])
+}
+
+// ---------------------------------------------------------------------------
+// 12. Appointment Call Queue (Phase 2 PBX Ready)
+// ---------------------------------------------------------------------------
+
+model AppointmentCallQueue {
+  id               String          @id @default(cuid())
+  tenantId         String
+  groupId          String
+  customerPhone    String
+  scheduledAt      DateTime
+  status           CallQueueStatus @default(PENDING)
+  attemptCount     Int             @default(0)
+  lastDtmfDigit    String?
+  externalCallId   String?
+  lastError        String?
+  excludedByUserId String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  group  AppointmentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, scheduledAt])
+  @@index([groupId])
+}
+
+// ---------------------------------------------------------------------------
+// 13. Transactions & Staff Shares
+// ---------------------------------------------------------------------------
+
+model Transaction {
+  id               String        @id @default(cuid())
+  tenantId         String
+  customerId       String
+  groupId          String        @unique
+  date             String
+  servicesSnapshot Json
+  totalAmount      Decimal       @db.Decimal(12, 2)
+  paymentMethod    PaymentMethod @default(CASH)
+  createdById      String?
+  createdAt        DateTime      @default(now())
+
+  tenant      Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer    Customer                @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  group       AppointmentGroup        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  staffShares TransactionStaffShare[]
+
+  @@index([tenantId, date])
+  @@index([tenantId, customerId])
+}
+
+model TransactionStaffShare {
+  id            String  @id @default(cuid())
+  tenantId      String
+  transactionId String
+  staffId       String
+  staffName     String
+  amount        Decimal @db.Decimal(12, 2)
+  serviceCount  Int
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, staffId])
+  @@index([transactionId])
+}
+
+// ---------------------------------------------------------------------------
+// 14. Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id              String             @id @default(cuid())
+  tenantId        String
+  recipientUserId String?
+  type            NotificationType
+  groupId         String?
+  title           String
+  message         String
+  metadata        Json
+  status          NotificationStatus @default(UNREAD)
+  resolvedById    String?
+  resolvedAt      DateTime?
+  createdAt       DateTime           @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 15. Activity Logs
+// ---------------------------------------------------------------------------
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  actorId     String
+  actorName   String
+  actorRole   String
+  action      String
+  targetType  String
+  targetId    String
+  targetLabel String
+  description String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, action, createdAt])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 16. Rate Limiting
+// ---------------------------------------------------------------------------
+
+model RateLimitEntry {
+  key             String   @id
+  count           Int      @default(1)
+  windowExpiresAt DateTime
+}

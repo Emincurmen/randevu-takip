@@ -1,0 +1,270 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  BarChart3,
+  BellRing,
+  Calendar,
+  CalendarCheck,
+  ChevronsUpDown,
+  Clock,
+  Database,
+  History,
+  LayoutDashboard,
+  LogOut,
+  ScrollText,
+  Settings,
+  Sparkles,
+  UserCog,
+  Users,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import type { NavGroup, NavIconKey } from "@/lib/navigation";
+import { ROLE_LABELS_TR } from "@/lib/permissions";
+import { getInitials } from "@/lib/utils";
+import type { UserRole } from "@prisma/client";
+
+const ICON_MAP: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
+  dashboard: LayoutDashboard,
+  customers: Users,
+  calendar: Calendar,
+  clock: Clock,
+  "bell-ring": BellRing,
+  history: History,
+  services: Sparkles,
+  staff: UserCog,
+  analytics: BarChart3,
+  logs: ScrollText,
+  settings: Settings,
+  database: Database,
+};
+
+interface AppSidebarProps {
+  tenantName: string;
+  businessLabel: string;
+  navGroups: NavGroup[];
+  initialPendingCount: number;
+  user: {
+    fullName: string;
+    email: string;
+    role: UserRole;
+  };
+}
+
+function SidebarNavContent({
+  navGroups,
+  pendingCount,
+}: {
+  navGroups: NavGroup[];
+  pendingCount: number;
+}) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get("tab");
+  const { setOpenMobile, isMobile } = useSidebar();
+
+  const isItemActive = (href: string): boolean => {
+    const [targetPath, query] = href.split("?");
+    if (query) {
+      const targetTab = new URLSearchParams(query).get("tab");
+      return pathname === targetPath && currentTab === targetTab;
+    }
+    if (targetPath === "/") {
+      return pathname === "/";
+    }
+    if (targetPath === "/appointments") {
+      return pathname === "/appointments" && !currentTab;
+    }
+    return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+  };
+
+  return (
+    <>
+      {navGroups.map((group) => (
+        <SidebarGroup key={group.id}>
+          <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {group.items.map((item) => {
+                const Icon = ICON_MAP[item.icon];
+                const active = isItemActive(item.href);
+                return (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={active}
+                      tooltip={item.label}
+                    >
+                      <Link
+                        href={item.href}
+                        onClick={() => {
+                          if (isMobile) setOpenMobile(false);
+                        }}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                    {item.badgeKey === "pendingConfirmations" && pendingCount > 0 ? (
+                      <SidebarMenuBadge className="bg-primary/15 text-primary tabular-nums">
+                        {pendingCount > 99 ? "99+" : pendingCount}
+                      </SidebarMenuBadge>
+                    ) : null}
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </>
+  );
+}
+
+export function AppSidebar({
+  tenantName,
+  businessLabel,
+  navGroups,
+  initialPendingCount,
+  user,
+}: AppSidebarProps) {
+  const router = useRouter();
+  const [pendingCount, setPendingCount] = React.useState(initialPendingCount);
+
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      const custom = event as CustomEvent<number>;
+      if (typeof custom.detail === "number") {
+        setPendingCount(custom.detail);
+      }
+    };
+    window.addEventListener("rt:pending-count", handler);
+    return () => window.removeEventListener("rt:pending-count", handler);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      toast.success("Oturumunuz kapatıldı.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Çıkış yapılırken bir sorun oluştu.");
+    }
+  };
+
+  return (
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="border-b border-sidebar-border/80 px-3 py-3">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 overflow-hidden rounded-lg px-1 py-0.5 transition-colors hover:bg-sidebar-accent/50"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+            <CalendarCheck className="h-4 w-4" />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+            <span className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
+              {tenantName}
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground">
+              {businessLabel}
+            </span>
+          </div>
+        </Link>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <React.Suspense fallback={null}>
+          <SidebarNavContent navGroups={navGroups} pendingCount={pendingCount} />
+        </React.Suspense>
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-sidebar-border/80 p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton
+                  size="lg"
+                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                >
+                  <Avatar className="h-8 w-8 rounded-lg">
+                    <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+                      {getInitials(user.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                    <span className="truncate font-medium">{user.fullName}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {ROLE_LABELS_TR[user.role]}
+                    </span>
+                  </div>
+                  <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="w-56 rounded-lg"
+                side="top"
+                align="start"
+                sideOffset={8}
+              >
+                <DropdownMenuLabel className="p-2 font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold leading-none">
+                        {user.fullName}
+                      </p>
+                      <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                        {ROLE_LABELS_TR[user.role]}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Çıkış Yap
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}
