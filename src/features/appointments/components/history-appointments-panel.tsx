@@ -6,9 +6,9 @@ import { Edit3, History, Layers, Search } from "lucide-react";
 import { toast } from "sonner";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { DataTableShell } from "@/components/ui-kit/data-table-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -216,83 +216,95 @@ export function HistoryAppointmentsPanel({
   }
 
   return (
-    <Card className="overflow-hidden py-0">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <Select
-            value={datePreset}
-            onValueChange={(v) => {
-              setDatePreset(v as DatePreset);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-full sm:w-[140px]">
-              <SelectValue placeholder="Tarih aralığı" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tüm Tarihler</SelectItem>
-              <SelectItem value="today">Bugün</SelectItem>
-              <SelectItem value="yesterday">Dün</SelectItem>
-              <SelectItem value="last7">Son 7 Gün</SelectItem>
-              <SelectItem value="thisMonth">Bu Ay</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => {
-              setStatusFilter(v);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-full sm:w-[150px]">
-              <SelectValue placeholder="Durum" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Tüm Durumlar</SelectItem>
-              <SelectItem value="COMPLETED">Tamamlandı</SelectItem>
-              <SelectItem value="CANCELLED">İptal Edildi</SelectItem>
-              <SelectItem value="NO_SHOW">Gelmedi</SelectItem>
-              <SelectItem value="RESCHEDULED">Ertelendi</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {permissions.canViewAll && staff.length > 1 ? (
+    <DataTableShell
+      toolbar={
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Select
-              value={staffFilter}
+              value={datePreset}
               onValueChange={(v) => {
-                setStaffFilter(v);
+                setDatePreset(v as DatePreset);
                 setPage(1);
               }}
             >
-              <SelectTrigger className="col-span-2 h-9 w-full sm:w-[165px]">
-                <SelectValue placeholder="Uzman" />
+              <SelectTrigger className="h-9 w-full sm:w-[140px]">
+                <SelectValue placeholder="Tarih aralığı" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tüm Uzmanlar</SelectItem>
-                {staff.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.label}
-                  </SelectItem>
-                ))}
+                <SelectItem value="all">Tüm Tarihler</SelectItem>
+                <SelectItem value="today">Bugün</SelectItem>
+                <SelectItem value="yesterday">Dün</SelectItem>
+                <SelectItem value="last7">Son 7 Gün</SelectItem>
+                <SelectItem value="thisMonth">Bu Ay</SelectItem>
               </SelectContent>
             </Select>
-          ) : null}
-        </div>
 
-        <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Müşteri, telefon veya uzman ara..."
-            className="h-9 pl-9"
-          />
-        </div>
-      </div>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-9 w-full sm:w-[150px]">
+                <SelectValue placeholder="Durum" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Tüm Durumlar</SelectItem>
+                <SelectItem value="COMPLETED">Tamamlandı</SelectItem>
+                <SelectItem value="CANCELLED">İptal Edildi</SelectItem>
+                <SelectItem value="NO_SHOW">Gelmedi</SelectItem>
+                <SelectItem value="RESCHEDULED">Ertelendi</SelectItem>
+              </SelectContent>
+            </Select>
 
-      <CardContent className="p-0">
+            {permissions.canViewAll && staff.length > 1 ? (
+              <Select
+                value={staffFilter}
+                onValueChange={(v) => {
+                  setStaffFilter(v);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="col-span-2 h-9 w-full sm:w-[165px]">
+                  <SelectValue placeholder="Uzman" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tüm Uzmanlar</SelectItem>
+                  {staff.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Müşteri, telefon veya uzman ara..."
+              className="h-9 pl-9"
+            />
+          </div>
+        </>
+      }
+      footer={
+        <DataTablePagination
+          meta={meta}
+          onPageChange={(nextPage) => setPage(nextPage)}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+          itemLabel="randevu"
+        />
+      }
+    >
+      <div>
         {loading ? (
           <div className="space-y-3 p-4">
             {[1, 2, 3, 4].map((i) => (
@@ -442,17 +454,7 @@ export function HistoryAppointmentsPanel({
             </div>
           </>
         )}
-      </CardContent>
-
-      <DataTablePagination
-        meta={meta}
-        onPageChange={(nextPage) => setPage(nextPage)}
-        onLimitChange={(nextLimit) => {
-          setLimit(nextLimit);
-          setPage(1);
-        }}
-        itemLabel="randevu"
-      />
+      </div>
 
       {/* Status Correction Dialog */}
       <Dialog
@@ -526,6 +528,6 @@ export function HistoryAppointmentsPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </DataTableShell>
   );
 }

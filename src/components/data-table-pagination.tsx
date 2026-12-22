@@ -36,7 +36,7 @@ export function DataTablePagination({
   const end = Math.min(page * limit, total);
 
   return (
-    <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-border/70 bg-muted/20 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
       <div className="text-muted-foreground tabular-nums">
         {total === 0 ? (
           <span>0 {itemLabel}</span>

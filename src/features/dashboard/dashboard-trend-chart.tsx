@@ -46,27 +46,32 @@ export function DashboardTrendChart({
       };
 
   return (
-    <ChartContainer config={chartConfig} className="h-[260px] w-full">
+    <ChartContainer config={chartConfig} className="h-[268px] w-full">
       <AreaChart
         data={data}
-        margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+        margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
       >
         <defs>
           <linearGradient id="dashPrimaryGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.32} />
-            <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.02} />
+            <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.22} />
+            <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.01} />
           </linearGradient>
           <linearGradient id="dashSecondaryGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.28} />
-            <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0.02} />
+            <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.18} />
+            <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0.01} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <CartesianGrid
+          vertical={false}
+          stroke="var(--border)"
+          strokeDasharray="3 3"
+        />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           tickMargin={8}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
         />
         {canViewRevenue ? (
           <>
@@ -75,6 +80,7 @@ export function DashboardTrendChart({
               tickLine={false}
               axisLine={false}
               width={56}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               tickFormatter={(v) =>
                 v >= 1000 ? `${Math.round(v / 100) / 10}b` : String(v)
               }
@@ -86,6 +92,7 @@ export function DashboardTrendChart({
               axisLine={false}
               width={32}
               allowDecimals={false}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
             />
           </>
         ) : (
@@ -95,6 +102,7 @@ export function DashboardTrendChart({
             axisLine={false}
             width={36}
             allowDecimals={false}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
           />
         )}
         <ChartTooltip
@@ -124,7 +132,7 @@ export function DashboardTrendChart({
             type="monotone"
             dataKey="revenue"
             stroke="var(--chart-1)"
-            strokeWidth={2.2}
+            strokeWidth={2}
             fill="url(#dashPrimaryGrad)"
           />
         ) : null}
@@ -133,7 +141,7 @@ export function DashboardTrendChart({
           type="monotone"
           dataKey="appointments"
           stroke={canViewRevenue ? "var(--chart-2)" : "var(--chart-1)"}
-          strokeWidth={2}
+          strokeWidth={1.75}
           fill={
             canViewRevenue
               ? "url(#dashSecondaryGrad)"

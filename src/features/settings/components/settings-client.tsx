@@ -10,6 +10,7 @@ import {
   Palette,
   PhoneCall,
 } from "lucide-react";
+import { PageHeader } from "@/components/ui-kit/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GeneralTab } from "./general-tab";
 import { HoursEngineTab } from "./hours-engine-tab";
@@ -86,14 +87,14 @@ export function SettingsClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Ayarlar</h1>
-        <p className="text-sm text-muted-foreground">
-          {canManageSettings
+      <PageHeader
+        title="Ayarlar"
+        description={
+          canManageSettings
             ? "İşletme profili, çalışma saatleri, tema stüdyosu ve entegrasyon ayarlarını yönetin."
-            : "Kişisel görünüm ve tema tercihlerinizi özelleştirin."}
-        </p>
-      </div>
+            : "Kişisel görünüm ve tema tercihlerinizi özelleştirin."
+        }
+      />
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">

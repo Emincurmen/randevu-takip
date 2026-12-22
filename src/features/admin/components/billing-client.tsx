@@ -16,13 +16,9 @@ import type { BillingCycle, InvoiceStatus } from "@prisma/client";
 import { toast } from "sonner";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { MetricCard } from "@/components/ui-kit/metric-card";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -453,64 +449,26 @@ export function BillingClient({ tenants }: BillingClientProps) {
         </Dialog>
       </div>
 
-      {/* KPI Summary Bar — zero border-l-4 */}
+      {/* Unified Monochrome-Anchored KPI Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Bu Ay Tahsil Edilen
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {formatCurrency(summary.collectedThisMonth)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.collectedThisMonthCount} ödenmiş fatura
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Bekleyen Tahsilat
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <Clock className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {formatCurrency(summary.pendingAmount)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.pendingCount} bekleyen fatura
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Geciken Faturalar
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
-              <AlertCircle className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {formatCurrency(summary.overdueAmount)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.overdueCount} gecikmiş fatura
-            </p>
-          </CardContent>
-        </Card>
+        <MetricCard
+          label="Bu Ay Tahsil Edilen"
+          value={formatCurrency(summary.collectedThisMonth)}
+          icon={CheckCircle2}
+          hint={`${summary.collectedThisMonthCount} ödenmiş fatura`}
+        />
+        <MetricCard
+          label="Bekleyen Tahsilat"
+          value={formatCurrency(summary.pendingAmount)}
+          icon={Clock}
+          hint={`${summary.pendingCount} bekleyen fatura`}
+        />
+        <MetricCard
+          label="Geciken Faturalar"
+          value={formatCurrency(summary.overdueAmount)}
+          icon={AlertCircle}
+          hint={`${summary.overdueCount} gecikmiş fatura`}
+        />
       </div>
 
       <Card>

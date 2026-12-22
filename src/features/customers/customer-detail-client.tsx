@@ -43,6 +43,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { MetricCard } from "@/components/ui-kit/metric-card";
 import { addCustomerNote, toggleCustomerArchive } from "@/lib/actions/customers";
 import { buildWhatsappUrl } from "@/lib/phone";
 import {
@@ -212,15 +213,15 @@ export function CustomerDetailClient({
     scoreInfo.score >= 75
       ? "text-emerald-600 dark:text-emerald-400"
       : scoreInfo.score >= 45
-      ? "text-sky-600 dark:text-sky-400"
-      : "text-amber-600 dark:text-amber-400";
+        ? "text-primary"
+        : "text-amber-600 dark:text-amber-400";
 
   const progressColor =
     scoreInfo.score >= 75
       ? "[&>[data-slot=progress-indicator]]:bg-emerald-500"
       : scoreInfo.score >= 45
-      ? "[&>[data-slot=progress-indicator]]:bg-sky-500"
-      : "[&>[data-slot=progress-indicator]]:bg-amber-500";
+        ? "[&>[data-slot=progress-indicator]]:bg-primary"
+        : "[&>[data-slot=progress-indicator]]:bg-amber-500";
 
   return (
     <div className="space-y-5">
@@ -452,72 +453,41 @@ export function CustomerDetailClient({
         </div>
       ) : null}
 
-      {/* 4 Compact KPI Cards */}
+      {/* 4 Unified Monochrome-Anchored KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4 gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              Toplam Harcama
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Wallet className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="text-xl font-bold tabular-nums tracking-tight">
-            {formatCurrency(customer.totalSpent, currency)}
-          </div>
-        </Card>
-
-        <Card className="p-4 gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              Ziyaret Sayısı
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="text-xl font-bold tabular-nums tracking-tight">
-            {customer.visitCount}
-          </div>
-        </Card>
-
-        <Card className="p-4 gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              Son Ziyaretten Bu Yana
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Clock className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl font-bold tabular-nums tracking-tight">
-              {customer.daysSinceLastVisit !== null
-                ? `${customer.daysSinceLastVisit} gün`
-                : "—"}
-            </span>
-            {customer.avgDaysBetweenVisits ? (
-              <span className="text-xs text-muted-foreground tabular-nums">
-                (ort. {Math.round(customer.avgDaysBetweenVisits)}g)
-              </span>
-            ) : null}
-          </div>
-        </Card>
-
-        <Card className="p-4 gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              Gelmedi / İptal
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
-              <XCircle className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="text-xl font-bold tabular-nums tracking-tight">
-            {customer.noShowCount} / {customer.cancelCount}
-          </div>
-        </Card>
+        <MetricCard
+          compact
+          label="Toplam Harcama"
+          value={formatCurrency(customer.totalSpent, currency)}
+          icon={Wallet}
+        />
+        <MetricCard
+          compact
+          label="Ziyaret Sayısı"
+          value={customer.visitCount}
+          icon={CheckCircle2}
+        />
+        <MetricCard
+          compact
+          label="Son Ziyaret"
+          value={
+            customer.daysSinceLastVisit !== null
+              ? `${customer.daysSinceLastVisit} gün`
+              : "—"
+          }
+          hint={
+            customer.avgDaysBetweenVisits
+              ? `Ort. aralık: ${Math.round(customer.avgDaysBetweenVisits)} gün`
+              : undefined
+          }
+          icon={Clock}
+        />
+        <MetricCard
+          compact
+          label="Gelmedi / İptal"
+          value={`${customer.noShowCount} / ${customer.cancelCount}`}
+          icon={XCircle}
+        />
       </div>
 
       {/* 2-Column Command Layout */}

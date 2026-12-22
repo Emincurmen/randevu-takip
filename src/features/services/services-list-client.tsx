@@ -14,7 +14,6 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -51,6 +50,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { DataTableShell } from "@/components/ui-kit/data-table-shell";
+import { PageHeader } from "@/components/ui-kit/page-header";
 import { deleteService, toggleServiceActive } from "@/lib/actions/services";
 import type { PaginationMeta } from "@/lib/pagination";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -223,144 +224,152 @@ export function ServicesListClient({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {servicePluralLabel}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {pagination.total} kayıt · Fiyat, süre ve{" "}
-            {specialistLabel.toLocaleLowerCase("tr-TR")} atamaları
-          </p>
-        </div>
+      <PageHeader
+        title={servicePluralLabel}
+        description={`${pagination.total} kayıt · Fiyat, süre ve ${specialistLabel.toLocaleLowerCase("tr-TR")} atamaları`}
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditTarget(null);
+              setDialogOpen(true);
+            }}
+            className="h-9 gap-1.5"
+          >
+            <Plus className="h-4 w-4" />
+            Yeni {serviceLabel}
+          </Button>
+        }
+      />
 
-        <Button
-          onClick={() => {
-            setEditTarget(null);
-            setDialogOpen(true);
-          }}
-          className="h-11 gap-2 self-start sm:h-9 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Yeni {serviceLabel}
-        </Button>
-      </div>
+      {/* Unified Toolbar & Table Shell */}
+      <DataTableShell
+        toolbar={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={`${serviceLabel} adı, kategori veya açıklama ara...`}
+                  className="h-9 pl-9"
+                />
+              </div>
 
-      {/* Toolbar */}
-      <Card className="p-4 space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={`${serviceLabel} adı, kategori veya açıklama ara...`}
-              className="h-11 pl-9 sm:h-9"
-            />
-          </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <Select
+                  value={category}
+                  onValueChange={(v) => {
+                    setCategory(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full sm:w-[165px]">
+                    <SelectValue placeholder="Kategori" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tüm Kategoriler</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <Select
-              value={category}
-              onValueChange={(v) => {
-                setCategory(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-11 w-full sm:h-9 sm:w-[165px]">
-                <SelectValue placeholder="Kategori" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tüm Kategoriler</SelectItem>
+                <Select
+                  value={isActiveFilter}
+                  onValueChange={(v) => {
+                    setIsActiveFilter(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full sm:w-[135px]">
+                    <SelectValue placeholder="Durum" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tümü</SelectItem>
+                    <SelectItem value="true">Aktif</SelectItem>
+                    <SelectItem value="false">Pasif</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={sortKey}
+                  onValueChange={(v) => {
+                    setSortKey(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="col-span-2 h-9 w-full sm:w-[175px]">
+                    <SelectValue placeholder="Sıralama" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sortOrder:asc">Varsayılan Sıra</SelectItem>
+                    <SelectItem value="name:asc">Ada Göre (A–Z)</SelectItem>
+                    <SelectItem value="price:asc">Fiyat (Artan)</SelectItem>
+                    <SelectItem value="price:desc">Fiyat (Azalan)</SelectItem>
+                    <SelectItem value="durationMinutes:asc">Süre (Kısa)</SelectItem>
+                    <SelectItem value="durationMinutes:desc">Süre (Uzun)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {categories.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory("all");
+                    setPage(1);
+                  }}
+                  className={cn(
+                    "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                    category === "all"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  Tümü
+                </button>
                 {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                      category === cat
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
                     {cat}
-                  </SelectItem>
+                  </button>
                 ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={isActiveFilter}
-              onValueChange={(v) => {
-                setIsActiveFilter(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-11 w-full sm:h-9 sm:w-[135px]">
-                <SelectValue placeholder="Durum" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tümü</SelectItem>
-                <SelectItem value="true">Aktif</SelectItem>
-                <SelectItem value="false">Pasif</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={sortKey}
-              onValueChange={(v) => {
-                setSortKey(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="col-span-2 h-11 w-full sm:h-9 sm:w-[175px]">
-                <SelectValue placeholder="Sıralama" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sortOrder:asc">Varsayılan Sıra</SelectItem>
-                <SelectItem value="name:asc">Ada Göre (A–Z)</SelectItem>
-                <SelectItem value="price:asc">Fiyat (Artan)</SelectItem>
-                <SelectItem value="price:desc">Fiyat (Azalan)</SelectItem>
-                <SelectItem value="durationMinutes:asc">Süre (Kısa)</SelectItem>
-                <SelectItem value="durationMinutes:desc">Süre (Uzun)</SelectItem>
-              </SelectContent>
-            </Select>
+              </div>
+            ) : null}
           </div>
-        </div>
-
-        {categories.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setCategory("all");
+        }
+        footer={
+          items.length > 0 ? (
+            <DataTablePagination
+              meta={pagination}
+              itemLabel={serviceLabel.toLocaleLowerCase("tr-TR")}
+              onPageChange={(next) => setPage(next)}
+              onLimitChange={(next) => {
+                setLimit(next);
                 setPage(1);
               }}
-              className={cn(
-                "min-h-8 rounded-full border px-3 text-xs font-medium transition-colors",
-                category === "all"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Tümü
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setCategory(cat);
-                  setPage(1);
-                }}
-                className={cn(
-                  "min-h-8 rounded-full border px-3 text-xs font-medium transition-colors",
-                  category === cat
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </Card>
-
-      {/* Table / Card list */}
-      <Card className="gap-0 py-0 overflow-hidden">
+            />
+          ) : undefined
+        }
+      >
         {items.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -596,18 +605,9 @@ export function ServicesListClient({
               </Table>
             </div>
 
-            <DataTablePagination
-              meta={pagination}
-              itemLabel={serviceLabel.toLocaleLowerCase("tr-TR")}
-              onPageChange={(next) => setPage(next)}
-              onLimitChange={(next) => {
-                setLimit(next);
-                setPage(1);
-              }}
-            />
           </>
         )}
-      </Card>
+      </DataTableShell>
 
       {/* Form Dialog */}
       <ServiceFormDialog

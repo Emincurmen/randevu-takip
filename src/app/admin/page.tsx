@@ -16,15 +16,11 @@ import {
 import { getTodayDateKey } from "@/lib/scheduling/working-hours";
 import { BUSINESS_TYPE_LABELS_TR } from "@/lib/terminology";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { MetricCard } from "@/components/ui-kit/metric-card";
+import { PageHeader } from "@/components/ui-kit/page-header";
+import { SectionCard } from "@/components/ui-kit/section-card";
+import { StatusBadge } from "@/components/ui-kit/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   BillingCycleBadge,
   SubscriptionStatusBadge,
@@ -191,125 +187,65 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            Platform Genel Bakış
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Tüm işletmelerin abonelik, gelir ve operasyon özet metrikleri
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/admin/billing">Faturalar</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/admin/tenants">
-              İşletmeleri Yönet
-              <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Platform Yönetimi"
+        title="Genel Bakış"
+        description="Tüm işletmelerin abonelik, gelir ve operasyon özet metrikleri"
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild className="h-9">
+              <Link href="/admin/billing">Faturalar</Link>
+            </Button>
+            <Button size="sm" asChild className="h-9">
+              <Link href="/admin/tenants">
+                İşletmeleri Yönet
+                <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-      {/* KPI Cards — zero border-l-4 */}
+      {/* Unified Monochrome-Anchored Executive KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Aktif İşletme
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
+        <MetricCard
+          label="Aktif İşletme"
+          value={
+            <>
               {activeTenantsCount}
               <span className="ml-1 text-sm font-normal text-muted-foreground">
                 / {allTenantsCount}
               </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {trialCount} deneme sürecinde
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Aylık Gelir (MRR)
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Wallet className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {formatCurrency(roundedMrr)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Aktif aboneliklerden hesaplandı
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Yıllık Gelir (ARR)
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <TrendingUp className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {formatCurrency(roundedArr)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">MRR × 12 projeksiyon</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Arama Modülü Aktif
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <PhoneCall className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {callModuleActiveCount}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Sesli onay modülü açık işletme
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="sm:col-span-2 lg:col-span-1">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Bugünkü Randevular
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <CalendarClock className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {todayAppointmentsCount}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Tüm işletmeler toplamı
-            </p>
-          </CardContent>
-        </Card>
+            </>
+          }
+          icon={Building2}
+          hint={`${trialCount} deneme sürecinde`}
+        />
+        <MetricCard
+          label="Aylık Gelir (MRR)"
+          value={formatCurrency(roundedMrr)}
+          icon={Wallet}
+          hint="Aktif abonelikler"
+        />
+        <MetricCard
+          label="Yıllık Gelir (ARR)"
+          value={formatCurrency(roundedArr)}
+          icon={TrendingUp}
+          hint="MRR × 12 projeksiyon"
+        />
+        <MetricCard
+          label="Arama Modülü Aktif"
+          value={callModuleActiveCount}
+          icon={PhoneCall}
+          hint="Sesli onay açık işletme"
+        />
+        <MetricCard
+          label="Bugünkü Randevular"
+          value={todayAppointmentsCount}
+          icon={CalendarClock}
+          hint="Tüm işletmeler toplamı"
+          className="sm:col-span-2 lg:col-span-1"
+        />
       </div>
 
       {/* Charts */}
@@ -319,145 +255,130 @@ export default async function AdminOverviewPage() {
       />
 
       {/* Action Lists */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-            <div>
-              <CardTitle className="text-base">
-                Yaklaşan Abonelik Yenilemeleri
-              </CardTitle>
-              <CardDescription>
-                Önümüzdeki 14 gün ve gecikmiş ödemeler
-              </CardDescription>
-            </div>
-            {pastDueCount > 0 ? (
-              <Badge
-                variant="outline"
-                className="gap-1 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-              >
+      <div className="grid gap-5 lg:grid-cols-2">
+        <SectionCard
+          title="Yaklaşan Abonelik Yenilemeleri"
+          description="Önümüzdeki 14 gün ve gecikmiş ödemeler"
+          bodyClassName="p-0"
+          action={
+            pastDueCount > 0 ? (
+              <StatusBadge tone="warning" dot={false} className="gap-1">
                 <AlertTriangle className="h-3 w-3" />
                 {pastDueCount} Gecikmiş
-              </Badge>
-            ) : null}
-          </CardHeader>
-          <CardContent>
-            {upcomingRenewals.length === 0 ? (
-              <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                Yaklaşan veya gecikmiş yenileme bulunmuyor.
-              </div>
-            ) : (
-              <div className="divide-y">
-                {upcomingRenewals.map((sub) => {
-                  const isOverdue =
-                    sub.status === "PAST_DUE" || sub.endsAt < now;
-                  return (
-                    <div
-                      key={sub.id}
-                      className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/admin/tenants/${sub.tenant.id}`}
-                            className="truncate text-sm font-medium hover:underline"
-                          >
-                            {sub.tenant.name}
-                          </Link>
-                          <SubscriptionStatusBadge status={sub.status} />
-                          <BillingCycleBadge cycle={sub.billingCycle} />
-                        </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {sub.plan.name} •{" "}
-                          <span
-                            className={
-                              isOverdue
-                                ? "font-medium text-rose-600 dark:text-rose-400"
-                                : ""
-                            }
-                          >
-                            Bitiş: {formatDateShort(sub.endsAt)}
-                            {isOverdue ? " (Süresi geçti)" : ""}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 sm:justify-end">
-                        <span className="text-sm font-semibold tabular-nums">
-                          {formatCurrency(sub.priceAmount)}
-                        </span>
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/admin/tenants/${sub.tenant.id}`}>
-                            Yönet
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-            <div>
-              <CardTitle className="text-base">Son Eklenen İşletmeler</CardTitle>
-              <CardDescription>
-                Platforma en son katılan işletmeler
-              </CardDescription>
+              </StatusBadge>
+            ) : undefined
+          }
+        >
+          {upcomingRenewals.length === 0 ? (
+            <div className="px-5 py-10 text-center text-xs text-muted-foreground">
+              Yaklaşan veya gecikmiş yenileme bulunmuyor.
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/admin/tenants">Tümünü Gör</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {recentTenants.length === 0 ? (
-              <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                Henüz kayıtlı işletme yok.
-              </div>
-            ) : (
-              <div className="divide-y">
-                {recentTenants.map((tenant) => (
+          ) : (
+            <div className="divide-y divide-border/60">
+              {upcomingRenewals.map((sub) => {
+                const isOverdue =
+                  sub.status === "PAST_DUE" || sub.endsAt < now;
+                return (
                   <div
-                    key={tenant.id}
-                    className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                    key={sub.id}
+                    className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/admin/tenants/${tenant.id}`}
-                          className="truncate text-sm font-medium hover:underline"
+                          href={`/admin/tenants/${sub.tenant.id}`}
+                          className="truncate text-sm font-medium hover:text-primary hover:underline"
                         >
-                          {tenant.name}
+                          {sub.tenant.name}
                         </Link>
-                        {!tenant.isActive ? (
-                          <Badge variant="destructive" className="text-[10px]">
-                            Kapalı
-                          </Badge>
-                        ) : null}
+                        <SubscriptionStatusBadge status={sub.status} />
+                        <BillingCycleBadge cycle={sub.billingCycle} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {BUSINESS_TYPE_LABELS_TR[tenant.businessType]} •{" "}
-                        {tenant.subscription?.plan.name ?? "Plan yok"} •{" "}
-                        {formatDateShort(tenant.createdAt)}
+                        {sub.plan.name} ·{" "}
+                        <span
+                          className={
+                            isOverdue
+                              ? "font-medium text-rose-600 dark:text-rose-400"
+                              : ""
+                          }
+                        >
+                          Bitiş: {formatDateShort(sub.endsAt)}
+                          {isOverdue ? " (Süresi geçti)" : ""}
+                        </span>
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 sm:justify-end">
-                      {tenant.subscription ? (
-                        <SubscriptionStatusBadge
-                          status={tenant.subscription.status}
-                        />
-                      ) : null}
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/admin/tenants/${tenant.id}`}>Detay</Link>
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                      <span className="text-sm font-semibold tabular-nums">
+                        {formatCurrency(sub.priceAmount)}
+                      </span>
+                      <Button variant="outline" size="sm" asChild className="h-8">
+                        <Link href={`/admin/tenants/${sub.tenant.id}`}>
+                          Yönet
+                        </Link>
                       </Button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                );
+              })}
+            </div>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Son Eklenen İşletmeler"
+          description="Platforma en son katılan işletmeler"
+          bodyClassName="p-0"
+          action={
+            <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">
+              <Link href="/admin/tenants">Tümünü Gör</Link>
+            </Button>
+          }
+        >
+          {recentTenants.length === 0 ? (
+            <div className="px-5 py-10 text-center text-xs text-muted-foreground">
+              Henüz kayıtlı işletme yok.
+            </div>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {recentTenants.map((tenant) => (
+                <div
+                  key={tenant.id}
+                  className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/admin/tenants/${tenant.id}`}
+                        className="truncate text-sm font-medium hover:text-primary hover:underline"
+                      >
+                        {tenant.name}
+                      </Link>
+                      {!tenant.isActive ? (
+                        <StatusBadge tone="danger">Kapalı</StatusBadge>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {BUSINESS_TYPE_LABELS_TR[tenant.businessType]} ·{" "}
+                      {tenant.subscription?.plan.name ?? "Plan yok"} ·{" "}
+                      {formatDateShort(tenant.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                    {tenant.subscription ? (
+                      <SubscriptionStatusBadge
+                        status={tenant.subscription.status}
+                      />
+                    ) : null}
+                    <Button variant="ghost" size="sm" asChild className="h-8">
+                      <Link href={`/admin/tenants/${tenant.id}`}>Detay</Link>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </SectionCard>
       </div>
     </div>
   );

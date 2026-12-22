@@ -92,18 +92,20 @@ export function OverviewCharts({
               data={monthlyData}
               margin={{ top: 12, right: 12, left: 0, bottom: 0 }}
             >
-              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
               <XAxis
                 dataKey="month"
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               />
               <YAxis
                 yAxisId="revenue"
                 tickLine={false}
                 axisLine={false}
                 width={56}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 tickFormatter={(v: number) =>
                   v >= 1000 ? `${Math.round(v / 1000)}b` : String(v)
                 }
@@ -115,6 +117,7 @@ export function OverviewCharts({
                 axisLine={false}
                 width={32}
                 allowDecimals={false}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               />
               <ChartTooltip
                 content={

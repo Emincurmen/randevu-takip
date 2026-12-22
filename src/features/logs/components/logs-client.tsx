@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/ui-kit/page-header";
 import { ACTIVITY_ACTION_LABELS_TR } from "@/lib/audit";
 import type { PaginationMeta } from "@/lib/pagination";
 import { ROLE_LABELS_TR } from "@/lib/permissions";
@@ -147,13 +148,10 @@ export function LogsClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Sistem Logları</h1>
-        <p className="text-sm text-muted-foreground">
-          İşletmenizde gerçekleştirilen tüm işlemlerin değiştirilemez denetim
-          kayıtları.
-        </p>
-      </div>
+      <PageHeader
+        title="Sistem Logları"
+        description="İşletmenizde gerçekleştirilen tüm işlemlerin değiştirilemez denetim kayıtları."
+      />
 
       <Card>
         <CardContent className="space-y-3 p-4">

@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
+import { MetricCard } from "@/components/ui-kit/metric-card";
+import { SegmentedControl } from "@/components/ui-kit/segmented-control";
+import { StatusBadge } from "@/components/ui-kit/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -259,19 +261,19 @@ export function TodayConfirmationPanel({
     <div className="space-y-4">
       {/* Phase 2 Call Module Banner (only when licensed) */}
       {tenant.callModuleEnabled ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/35 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground">
               <PhoneCall className="h-4 w-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-foreground">
-                  Otomatik Santral / NetGSM Arama Modülü Aktif
+                  Otomatik Santral / NetGSM Arama Modülü
                 </p>
-                <Badge variant="outline" className="text-[10px]">
+                <StatusBadge tone="info" dot={false}>
                   Faz 2 Hazır
-                </Badge>
+                </StatusBadge>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 İşletmenizin otomatik sesli teyit lisansı tanımlı. Şu an Faz 1 kapsamında
@@ -288,73 +290,42 @@ export function TodayConfirmationPanel({
         </div>
       ) : null}
 
-      {/* Compact Summary Strip */}
+      {/* Unified Summary Metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="py-3">
-          <CardContent className="flex items-center justify-between px-4 py-0">
-            <div>
-              <p className="text-xs text-muted-foreground">Toplam Kayıt</p>
-              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-foreground">
-                {stats.total}
-              </p>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <CalendarClock className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="py-3">
-          <CardContent className="flex items-center justify-between px-4 py-0">
-            <div>
-              <p className="text-xs text-muted-foreground">Teyit Bekleyen</p>
-              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-                {stats.pending}
-              </p>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Clock className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="py-3">
-          <CardContent className="flex items-center justify-between px-4 py-0">
-            <div>
-              <p className="text-xs text-muted-foreground">WhatsApp Gönderilen</p>
-              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {stats.whatsappSent}
-              </p>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <MessageCircle className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="py-3">
-          <CardContent className="flex items-center justify-between px-4 py-0">
-            <div>
-              <p className="text-xs text-muted-foreground">Onaylanan</p>
-              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-sky-600 dark:text-sky-400">
-                {stats.confirmed}
-              </p>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
+        <MetricCard
+          compact
+          label="Toplam Kayıt"
+          value={stats.total}
+          icon={CalendarClock}
+        />
+        <MetricCard
+          compact
+          label="Teyit Bekleyen"
+          value={stats.pending}
+          icon={Clock}
+        />
+        <MetricCard
+          compact
+          label="WhatsApp Gönderilen"
+          value={stats.whatsappSent}
+          icon={MessageCircle}
+        />
+        <MetricCard
+          compact
+          label="Onaylanan"
+          value={stats.confirmed}
+          icon={CheckCircle2}
+        />
       </div>
 
       {/* Controls Row */}
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant={selectedDate === todayKey ? "default" : "outline"}
             size="sm"
-            className="min-h-9"
+            className="h-9"
             onClick={() => navigateToDate(todayKey)}
           >
             Bugün
@@ -363,7 +334,7 @@ export function TodayConfirmationPanel({
             type="button"
             variant={selectedDate === tomorrowKey ? "default" : "outline"}
             size="sm"
-            className="min-h-9"
+            className="h-9"
             onClick={() => navigateToDate(tomorrowKey)}
           >
             Yarın
@@ -404,54 +375,18 @@ export function TodayConfirmationPanel({
         </div>
       </div>
 
-      {/* Sub-tabs */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          variant={subFilter === "pending" ? "default" : "outline"}
-          size="sm"
-          className="min-h-9 gap-1.5"
-          onClick={() => setSubFilter("pending")}
-        >
-          Teyit Bekleyenler
-          <Badge
-            variant={subFilter === "pending" ? "secondary" : "outline"}
-            className="h-5 min-w-5 px-1.5 text-[10px] tabular-nums"
-          >
-            {stats.pending}
-          </Badge>
-        </Button>
-        <Button
-          type="button"
-          variant={subFilter === "confirmed" ? "default" : "outline"}
-          size="sm"
-          className="min-h-9 gap-1.5"
-          onClick={() => setSubFilter("confirmed")}
-        >
-          Onaylananlar
-          <Badge
-            variant={subFilter === "confirmed" ? "secondary" : "outline"}
-            className="h-5 min-w-5 px-1.5 text-[10px] tabular-nums"
-          >
-            {stats.confirmed}
-          </Badge>
-        </Button>
-        <Button
-          type="button"
-          variant={subFilter === "all" ? "default" : "outline"}
-          size="sm"
-          className="min-h-9 gap-1.5"
-          onClick={() => setSubFilter("all")}
-        >
-          Tümü
-          <Badge
-            variant={subFilter === "all" ? "secondary" : "outline"}
-            className="h-5 min-w-5 px-1.5 text-[10px] tabular-nums"
-          >
-            {stats.total}
-          </Badge>
-        </Button>
-      </div>
+      {/* Sub-filter Segmented Control */}
+      <SegmentedControl
+        size="sm"
+        ariaLabel="Teyit durumu filtresi"
+        value={subFilter}
+        onChange={setSubFilter}
+        options={[
+          { value: "pending", label: "Teyit Bekleyenler", badge: stats.pending },
+          { value: "confirmed", label: "Onaylananlar", badge: stats.confirmed },
+          { value: "all", label: "Tümü", badge: stats.total },
+        ]}
+      />
 
       {/* Confirmation Queue List */}
       {filteredGroups.length === 0 ? (
@@ -471,7 +406,7 @@ export function TodayConfirmationPanel({
           }
         />
       ) : (
-        <div className="space-y-2.5">
+        <div className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border/60">
           {filteredGroups.map((group) => {
             const isBusy = busyGroupId === group.groupId;
             const canSendWa =
@@ -479,21 +414,20 @@ export function TodayConfirmationPanel({
               permissions.canViewPhone &&
               Boolean(group.customerPhoneRaw);
             return (
-              <Card
+              <div
                 key={group.groupId}
                 className={cn(
-                  "transition-colors",
-                  group.status === "CONFIRMED" && "bg-card/70"
+                  "flex flex-col gap-3 p-4 transition-colors hover:bg-muted/25 lg:flex-row lg:items-center lg:justify-between",
+                  group.status === "CONFIRMED" && "bg-muted/10"
                 )}
               >
-                <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
                   {/* Left: Time + Customer + Details */}
                   <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-4">
-                    <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5 sm:min-w-[84px]">
-                      <span className="inline-flex items-center rounded-md bg-muted px-2.5 py-1 text-sm font-semibold tabular-nums text-foreground">
+                    <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5 sm:min-w-[82px]">
+                      <span className="inline-flex items-center rounded-md border border-border/80 bg-muted/50 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground">
                         {group.startTime}
                       </span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums sm:pl-1">
+                      <span className="font-mono text-[11px] text-muted-foreground tabular-nums sm:pl-1">
                         → {group.endTime}
                       </span>
                     </div>
@@ -537,23 +471,17 @@ export function TodayConfirmationPanel({
                       {/* DB-persisted WhatsApp Tracking Chip */}
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         {group.whatsappSentCount > 0 ? (
-                          <Badge
-                            variant="outline"
-                            className="border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300"
-                          >
-                            <Check className="mr-1 h-3 w-3" />
+                          <StatusBadge tone="success" dot={false} className="gap-1">
+                            <Check className="h-3 w-3" />
                             Mesaj Gönderildi ({group.whatsappSentCount}x)
                             {group.whatsappSentAt
                               ? ` · ${formatDateTimeShort(group.whatsappSentAt)}`
                               : ""}
-                          </Badge>
+                          </StatusBadge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="text-[11px] font-normal text-muted-foreground"
-                          >
+                          <StatusBadge tone="neutral" dot={false}>
                             WhatsApp Gönderilmedi
-                          </Badge>
+                          </StatusBadge>
                         )}
                       </div>
                     </div>
@@ -567,18 +495,18 @@ export function TodayConfirmationPanel({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="min-h-10 gap-1.5 border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400"
+                          className="h-9 gap-1.5 border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:border-emerald-400/25 dark:text-emerald-300 dark:hover:bg-emerald-400/10"
                           disabled={isBusy}
                           onClick={() => handleSendWhatsapp(group)}
                         >
-                          <MessageCircle className="h-4 w-4" />
+                          <MessageCircle className="h-3.5 w-3.5" />
                           WhatsApp Gönder
                         </Button>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="h-10 w-10"
+                          className="h-9 w-9"
                           aria-label="Mesajı önizle ve düzenle"
                           onClick={() => {
                             setPreviewTarget(group);
@@ -594,11 +522,11 @@ export function TodayConfirmationPanel({
                       <Button
                         type="button"
                         size="sm"
-                        className="min-h-10 gap-1.5"
+                        className="h-9 gap-1.5"
                         disabled={isBusy}
                         onClick={() => handleStatusChange(group, "CONFIRMED")}
                       >
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Onayla
                       </Button>
                     ) : null}
@@ -608,11 +536,11 @@ export function TodayConfirmationPanel({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="min-h-10 gap-1.5"
+                        className="h-9 gap-1.5"
                         disabled={isBusy}
                         onClick={() => handleStatusChange(group, "COMPLETED")}
                       >
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Tamamla
                       </Button>
                     ) : null}
@@ -623,7 +551,7 @@ export function TodayConfirmationPanel({
                           type="button"
                           variant="outline"
                           size="icon-sm"
-                          className="h-10 w-10"
+                          className="h-9 w-9"
                           aria-label="Diğer işlemler"
                           disabled={isBusy}
                         >
@@ -668,8 +596,7 @@ export function TodayConfirmationPanel({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
-                </CardContent>
-              </Card>
+              </div>
             );
           })}
         </div>

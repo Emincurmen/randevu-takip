@@ -20,8 +20,7 @@ function pct(value: number, rangeMinutes: number) {
   return `${(value / rangeMinutes) * 100}%`;
 }
 
-const CLOSED_STRIPE_BG =
-  "bg-[repeating-linear-gradient(-45deg,transparent,transparent_6px,var(--muted)_6px,var(--muted)_12px)]";
+const CLOSED_STRIPE_BG = "stripe-closed";
 
 interface TimeGridColumnProps {
   dateKey: string;

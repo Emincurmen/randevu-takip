@@ -2,23 +2,20 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarCheck, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useThemeConfig } from "@/components/theme-provider";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect");
+  const { resolvedTheme } = useTheme();
+  const { setMode } = useThemeConfig();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -46,7 +43,6 @@ export function LoginForm() {
 
       toast.success("Hoş geldiniz!");
 
-      // Safe internal redirect only
       const isSafeRedirect =
         redirectParam &&
         redirectParam.startsWith("/") &&
@@ -71,93 +67,108 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md border shadow-sm">
-      <CardHeader className="space-y-3 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <CalendarCheck className="h-6 w-6" />
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Hesabınıza giriş yapın
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            İşletme paneline veya süper admin konsoluna erişmek için bilgilerinizi girin.
+          </p>
         </div>
-        <div className="space-y-1">
-          <CardTitle className="text-xl font-semibold tracking-tight">
-            RandevuTakip
-          </CardTitle>
-          <CardDescription>
-            İşletme yönetim paneline erişmek için giriş yapın.
-          </CardDescription>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() =>
+            setMode(resolvedTheme === "dark" ? "light" : "dark", {
+              persist: false,
+            })
+          }
+          aria-label="Görünüm modunu değiştir"
+          className="h-8 w-8 shrink-0"
+        >
+          <Sun className="hidden h-4 w-4 dark:block" />
+          <Moon className="block h-4 w-4 dark:hidden" />
+        </Button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email" className="text-xs font-medium">
+            E-posta Adresi
+          </Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="ornek@isletme.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={submitting}
+            className="h-10"
+          />
         </div>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">E-posta Adresi</Label>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="password" className="text-xs font-medium">
+            Şifre
+          </Label>
+          <div className="relative">
             <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="ornek@isletme.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
               disabled={submitting}
+              className="h-10 pr-10"
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Şifre</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={submitting}
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
             >
-              {error}
-            </div>
-          ) : null}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
 
-          <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-            disabled={submitting}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
           >
-            {submitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Giriş yapılıyor...
-              </>
-            ) : (
-              "Giriş Yap"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            {error}
+          </div>
+        ) : null}
+
+        <Button
+          type="submit"
+          className="h-10 w-full"
+          disabled={submitting}
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Giriş yapılıyor...
+            </>
+          ) : (
+            "Giriş Yap"
+          )}
+        </Button>
+      </form>
+    </div>
   );
 }

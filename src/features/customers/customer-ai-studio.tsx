@@ -163,8 +163,8 @@ export function CustomerAiStudio({
       <CardHeader className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2 text-base">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Sparkles className="h-4 w-4" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-muted/60 text-foreground">
+              <Sparkles className="h-3.5 w-3.5" />
             </span>
             Karakter & Tercih Stüdyosu
           </CardTitle>

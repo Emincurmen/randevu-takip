@@ -45,6 +45,8 @@ import {
 } from "@/components/ui/table";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/ui-kit/page-header";
+import { StatusBadge } from "@/components/ui-kit/status-badge";
 import { ROLE_LABELS_TR, type StaffPermissions } from "@/lib/permissions";
 import type { PaginationMeta } from "@/lib/pagination";
 import { toggleStaffActiveAction } from "@/lib/actions/staff";
@@ -182,43 +184,37 @@ export function StaffClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Çalışanlar & Yetkiler
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Ekip hesapları, hizmet atamaları ve detaylı yetki matrisi için tek
-            yönetim merkezi.
-          </p>
-        </div>
-        <Button
-          className="min-h-11 sm:min-h-9"
-          onClick={() => {
-            setEditingStaff(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Yeni {specialistLabel} Ekle
-        </Button>
-      </div>
+      <PageHeader
+        title="Çalışanlar & Yetkiler"
+        description="Ekip hesapları, hizmet atamaları ve detaylı yetki matrisi için tek yönetim merkezi."
+        actions={
+          <Button
+            size="sm"
+            className="h-9"
+            onClick={() => {
+              setEditingStaff(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Yeni {specialistLabel} Ekle
+          </Button>
+        }
+      />
 
       {/* Plan quota summary card */}
-      <Card>
+      <Card className="py-0">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Users className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
+              <Users className="h-4 w-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-medium">{planLimit.planName} Kullanım Kotası</p>
-                {isAtQuota ? (
-                  <Badge variant="destructive">Limit Dolu</Badge>
-                ) : (
-                  <Badge variant="secondary">Uygun</Badge>
-                )}
+                <StatusBadge tone={isAtQuota ? "danger" : "success"}>
+                  {isAtQuota ? "Limit Dolu" : "Uygun"}
+                </StatusBadge>
               </div>
               <p className="text-xs text-muted-foreground tabular-nums">
                 {planLimit.currentActive} / {planLimit.maxStaff} aktif çalışan hesabı

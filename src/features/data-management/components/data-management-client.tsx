@@ -41,6 +41,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui-kit/page-header";
 import {
   wipeTenantDataAction,
   type DataWipeCategory,
@@ -207,20 +208,17 @@ export function DataManagementClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Veri Yönetimi</h1>
-        <p className="text-sm text-muted-foreground">
-          {tenantName} hesabına ait verileri dışa aktarın veya kontrollü olarak
-          temizleyin.
-        </p>
-      </div>
+      <PageHeader
+        title="Veri Yönetimi"
+        description={`${tenantName} hesabına ait verileri dışa aktarın veya kontrollü olarak temizleyin.`}
+      />
 
       {/* Single Source of Truth reminder link to /staff */}
-      <Card>
+      <Card className="py-0">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Users className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
+              <Users className="h-4 w-4" />
             </div>
             <div>
               <p className="text-sm font-medium">

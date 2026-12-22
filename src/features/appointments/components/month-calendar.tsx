@@ -168,12 +168,12 @@ export function MonthCalendar({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="grid grid-cols-7 border-b">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs dark:shadow-none">
+        <div className="grid grid-cols-7 border-b border-border/80 bg-muted/25">
           {DAY_KEYS.map((day) => (
             <div
               key={day}
-              className="border-l p-2 text-center text-xs font-medium text-muted-foreground first:border-l-0"
+              className="border-l border-border/70 p-2 text-center text-xs font-medium text-muted-foreground first:border-l-0"
             >
               {DAY_LABELS_SHORT_TR[day]}
             </div>
@@ -195,7 +195,7 @@ export function MonthCalendar({
               <div
                 key={dateKey}
                 className={cn(
-                  "min-h-[72px] space-y-1 border-t border-l p-1 sm:min-h-[104px] sm:p-1.5 first:border-l-0 nth-[7n+1]:border-l-0",
+                  "min-h-[72px] space-y-1 border-t border-l border-border/60 p-1 sm:min-h-[104px] sm:p-1.5 first:border-l-0 nth-[7n+1]:border-l-0",
                   !isCurrentMonth && "bg-muted/30",
                   isClosed && isCurrentMonth && "bg-muted/20"
                 )}

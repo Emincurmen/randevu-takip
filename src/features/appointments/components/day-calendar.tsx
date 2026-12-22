@@ -222,7 +222,7 @@ export function DayCalendar({
       ) : null}
 
       {/* Calendar Surface */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xs dark:shadow-none">
         {staffColumns.length === 0 ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
             Aktif {tenant.staffLabel.toLocaleLowerCase("tr-TR")} bulunamadı.
@@ -284,15 +284,15 @@ export function DayCalendar({
             {/* Desktop Multi-Specialist Time Grid */}
             <div className="hidden h-full flex-col overflow-x-auto md:flex">
               <div
-                className="grid min-w-fit shrink-0 border-b"
+                className="grid min-w-fit shrink-0 border-b border-border/80 bg-muted/25"
                 style={{ gridTemplateColumns: desktopGridCols }}
               >
                 <div />
                 {staffColumns.map((s) => {
                   const count = appointmentsByStaff.get(s.id)?.length ?? 0;
                   return (
-                    <div key={s.id} className="border-l p-2 text-center">
-                      <div className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                    <div key={s.id} className="border-l border-border/70 p-2.5 text-center">
+                      <div className="mx-auto flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-[11px] font-semibold text-foreground">
                         {getInitials(s.label)}
                       </div>
                       <p className="mt-1 truncate text-xs font-medium text-foreground">
@@ -325,7 +325,7 @@ export function DayCalendar({
                 </div>
 
                 {staffColumns.map((s) => (
-                  <div key={s.id} className="relative border-l">
+                  <div key={s.id} className="relative border-l border-border/70">
                     <TimeGridColumn
                       dateKey={dateIso}
                       dayKey={dayKey}

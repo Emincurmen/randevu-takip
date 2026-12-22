@@ -1,4 +1,5 @@
 import type { BillingCycle, InvoiceStatus, SubscriptionStatus } from "@prisma/client";
+import { StatusBadge, type StatusTone } from "@/components/ui-kit/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
@@ -7,26 +8,20 @@ import {
   SUBSCRIPTION_STATUS_LABELS_TR,
 } from "@/lib/schemas/admin";
 
-const SUB_STYLES: Record<SubscriptionStatus, string> = {
-  ACTIVE:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  TRIAL: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  PAST_DUE:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  SUSPENDED:
-    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  CANCELLED:
-    "border-muted-foreground/25 bg-muted text-muted-foreground",
-  EXPIRED:
-    "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+const SUB_TONES: Record<SubscriptionStatus, StatusTone> = {
+  ACTIVE: "success",
+  TRIAL: "info",
+  PAST_DUE: "warning",
+  SUSPENDED: "danger",
+  CANCELLED: "neutral",
+  EXPIRED: "danger",
 };
 
-const INV_STYLES: Record<InvoiceStatus, string> = {
-  PAID: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  PENDING: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  OVERDUE:
-    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  REFUNDED: "border-muted-foreground/25 bg-muted text-muted-foreground",
+const INV_TONES: Record<InvoiceStatus, StatusTone> = {
+  PAID: "success",
+  PENDING: "info",
+  OVERDUE: "danger",
+  REFUNDED: "neutral",
 };
 
 export function SubscriptionStatusBadge({
@@ -37,12 +32,9 @@ export function SubscriptionStatusBadge({
   className?: string;
 }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn("font-medium whitespace-nowrap", SUB_STYLES[status], className)}
-    >
+    <StatusBadge tone={SUB_TONES[status]} className={className}>
       {SUBSCRIPTION_STATUS_LABELS_TR[status]}
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -54,12 +46,9 @@ export function InvoiceStatusBadge({
   className?: string;
 }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn("font-medium whitespace-nowrap", INV_STYLES[status], className)}
-    >
+    <StatusBadge tone={INV_TONES[status]} className={className}>
       {INVOICE_STATUS_LABELS_TR[status]}
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -73,7 +62,7 @@ export function BillingCycleBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn("font-medium whitespace-nowrap", className)}
+      className={cn("h-5 rounded-full px-2 text-[11px] font-medium whitespace-nowrap", className)}
     >
       {BILLING_CYCLE_LABELS_TR[cycle]}
     </Badge>

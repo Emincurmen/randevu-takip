@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -65,6 +64,9 @@ import {
 } from "@/components/ui/tooltip";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { DataTableShell } from "@/components/ui-kit/data-table-shell";
+import { PageHeader } from "@/components/ui-kit/page-header";
+import { SegmentedControl } from "@/components/ui-kit/segmented-control";
 import { buildWhatsappUrl } from "@/lib/phone";
 import { deleteCustomer, toggleCustomerArchive } from "@/lib/actions/customers";
 import type { PaginationMeta } from "@/lib/pagination";
@@ -274,130 +276,128 @@ export function CustomersListClient({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {customerPluralLabel}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {pagination.total} kayıt · Ziyaret geçmişi, kayıp riski ve yapay zeka
-            profil doluluk durumu
-          </p>
-        </div>
-        {permissions.canManage ? (
-          <Button
-            onClick={() => setCreateOpen(true)}
-            className="h-11 gap-2 self-start sm:h-9 sm:self-auto"
-          >
-            <Plus className="h-4 w-4" />
-            Yeni {customerLabel}
-          </Button>
-        ) : null}
-      </div>
-
-      {/* Filters & Toolbar */}
-      <Card className="p-4 space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={`Ad soyad, ${
-                permissions.canViewPhone ? "telefon, " : ""
-              }e-posta veya etiket ara...`}
-              className="h-11 pl-9 sm:h-9"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <Select
-              value={tag}
-              onValueChange={(v) => {
-                setTag(v);
-                setPage(1);
-              }}
+      <PageHeader
+        title={customerPluralLabel}
+        description={`${pagination.total} kayıt · Ziyaret geçmişi, kayıp riski ve yapay zeka profil doluluk durumu`}
+        actions={
+          permissions.canManage ? (
+            <Button
+              onClick={() => setCreateOpen(true)}
+              size="sm"
+              className="h-9 gap-1.5"
             >
-              <SelectTrigger className="h-11 w-full sm:h-9 sm:w-[155px]">
-                <SelectValue placeholder="Etiket" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tüm Etiketler</SelectItem>
-                {availableTags.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <Plus className="h-4 w-4" />
+              Yeni {customerLabel}
+            </Button>
+          ) : null
+        }
+      />
 
-            <Select
-              value={archived}
-              onValueChange={(v) => {
-                setArchived(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-11 w-full sm:h-9 sm:w-[140px]">
-                <SelectValue placeholder="Durum" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="false">Aktif</SelectItem>
-                <SelectItem value="true">Arşivde</SelectItem>
-                <SelectItem value="all">Tümü</SelectItem>
-              </SelectContent>
-            </Select>
+      {/* Unified Filter & Table Shell */}
+      <DataTableShell
+        toolbar={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={`Ad soyad, ${
+                    permissions.canViewPhone ? "telefon, " : ""
+                  }e-posta veya etiket ara...`}
+                  className="h-9 pl-9"
+                />
+              </div>
 
-            <Select
-              value={sortKey}
-              onValueChange={(v) => {
-                setSortKey(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="col-span-2 h-11 w-full sm:h-9 sm:w-[185px]">
-                <SelectValue placeholder="Sıralama" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="createdAt:desc">En Yeni Eklenen</SelectItem>
-                <SelectItem value="lastVisitAt:desc">Son Ziyaret (Yeni)</SelectItem>
-                <SelectItem value="lastVisitAt:asc">Son Ziyaret (Eski)</SelectItem>
-                <SelectItem value="totalSpent:desc">Harcama (Yüksek)</SelectItem>
-                <SelectItem value="visitCount:desc">Ziyaret (Yüksek)</SelectItem>
-                <SelectItem value="fullName:asc">Ada Göre (A–Z)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <Select
+                  value={tag}
+                  onValueChange={(v) => {
+                    setTag(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full sm:w-[155px]">
+                    <SelectValue placeholder="Etiket" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tüm Etiketler</SelectItem>
+                    {availableTags.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {t}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {CHURN_CHIPS.map((chip) => {
-            const active = churn === chip.value;
-            return (
-              <button
-                key={chip.value}
-                type="button"
-                onClick={() => {
-                  setChurn(chip.value);
+                <Select
+                  value={archived}
+                  onValueChange={(v) => {
+                    setArchived(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full sm:w-[135px]">
+                    <SelectValue placeholder="Durum" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="false">Aktif</SelectItem>
+                    <SelectItem value="true">Arşivde</SelectItem>
+                    <SelectItem value="all">Tümü</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={sortKey}
+                  onValueChange={(v) => {
+                    setSortKey(v);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="col-span-2 h-9 w-full sm:w-[185px]">
+                    <SelectValue placeholder="Sıralama" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="createdAt:desc">En Yeni Eklenen</SelectItem>
+                    <SelectItem value="lastVisitAt:desc">Son Ziyaret (Yeni)</SelectItem>
+                    <SelectItem value="lastVisitAt:asc">Son Ziyaret (Eski)</SelectItem>
+                    <SelectItem value="totalSpent:desc">Harcama (Yüksek)</SelectItem>
+                    <SelectItem value="visitCount:desc">Ziyaret (Yüksek)</SelectItem>
+                    <SelectItem value="fullName:asc">Ada Göre (A–Z)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto pb-0.5">
+              <SegmentedControl
+                size="sm"
+                ariaLabel="Müşteri risk segmenti filtresi"
+                value={churn}
+                onChange={(v) => {
+                  setChurn(v);
                   setPage(1);
                 }}
-                className={cn(
-                  "min-h-9 rounded-full border px-3 text-xs font-medium transition-colors sm:min-h-7",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
-
-      {/* Content */}
-      <Card className="gap-0 py-0 overflow-hidden">
+                options={CHURN_CHIPS}
+              />
+            </div>
+          </div>
+        }
+        footer={
+          items.length > 0 ? (
+            <DataTablePagination
+              meta={pagination}
+              itemLabel={customerLabel.toLocaleLowerCase("tr-TR")}
+              onPageChange={(next) => setPage(next)}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+            />
+          ) : undefined
+        }
+      >
         {items.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -782,18 +782,9 @@ export function CustomersListClient({
               </Table>
             </div>
 
-            <DataTablePagination
-              meta={pagination}
-              itemLabel={customerLabel.toLocaleLowerCase("tr-TR")}
-              onPageChange={(next) => setPage(next)}
-              onLimitChange={(next) => {
-                setLimit(next);
-                setPage(1);
-              }}
-            />
           </>
         )}
-      </Card>
+      </DataTableShell>
 
       {/* Create Dialog */}
       <CustomerFormDialog

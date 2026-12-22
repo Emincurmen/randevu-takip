@@ -166,7 +166,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     ? sanitizeThemeConfig(user.themeOverride)
     : null;
   const effectiveTheme = resolveThemeConfig(
-    tenantSummary?.themeConfig,
+    user.isSuperAdmin ? { palette: "slate" } : tenantSummary?.themeConfig,
     themeOverride
   );
 

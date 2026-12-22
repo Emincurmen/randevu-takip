@@ -26,7 +26,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -53,6 +52,9 @@ import {
 } from "@/components/ui/table";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { MetricCard } from "@/components/ui-kit/metric-card";
+import { PageHeader } from "@/components/ui-kit/page-header";
+import { SegmentedControl } from "@/components/ui-kit/segmented-control";
 import { CHURN_RISK_LABELS_TR } from "@/lib/analytics/churn";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
 import type { AnalyticsRange, AnalyticsResponse } from "../types";
@@ -153,37 +155,27 @@ export function AnalyticsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Analitik & Raporlar
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {data
-              ? `${formatDateShort(data.fromDate)} — ${formatDateShort(data.toDate)} dönemi performans özeti`
-              : "Gelir, hizmet dağılımı ve uzman performans raporları."}
-          </p>
-        </div>
-
-        <div className="inline-flex flex-wrap gap-1 rounded-lg border bg-card p-1">
-          {RANGE_OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              type="button"
-              variant={range === opt.value ? "default" : "ghost"}
-              size="sm"
-              className="min-h-9 px-3"
-              onClick={() => {
-                setRange(opt.value);
-                setLoyalPage(1);
-                setRiskPage(1);
-              }}
-            >
-              {opt.label}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+        title="Analitik & Raporlar"
+        description={
+          data
+            ? `${formatDateShort(data.fromDate)} — ${formatDateShort(data.toDate)} dönemi performans özeti`
+            : "Gelir, hizmet dağılımı ve uzman performans raporları."
+        }
+        actions={
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Rapor tarih aralığı"
+            value={range}
+            onChange={(val) => {
+              setRange(val);
+              setLoyalPage(1);
+              setRiskPage(1);
+            }}
+            options={RANGE_OPTIONS}
+          />
+        }
+      />
 
       {errorMsg && !data ? (
         <EmptyState
@@ -193,85 +185,36 @@ export function AnalyticsClient({
         />
       ) : null}
 
-      {/* KPI Cards */}
+      {/* Unified Monochrome-Anchored KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                Dönem Kazancı
-              </p>
-              <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {data ? formatCurrency(data.kpis.totalRevenue, currency) : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {data ? `${data.kpis.activeAppointments} aktif randevu` : "Yükleniyor..."}
-              </p>
-            </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Wallet className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                Tamamlanan İşlem
-              </p>
-              <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {data ? data.kpis.completedTransactions : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {data
-                  ? `${data.kpis.cancelledCount} iptal · ${data.kpis.noShowCount} gelmedi`
-                  : "Yükleniyor..."}
-              </p>
-            </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                Ortalama Sepet
-              </p>
-              <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {data ? formatCurrency(data.kpis.averageBasket, currency) : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Tamamlanan işlem başına
-              </p>
-            </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-start justify-between p-5">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                Yeni {customerLabel} / Tekrar Oranı
-              </p>
-              <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {data ? `${data.kpis.newCustomers} / %${data.kpis.repeatRate}` : "—"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Dönem içi yeni kayıt ve sadakat
-              </p>
-            </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600">
-              <UserPlus className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+        <MetricCard
+          label="Dönem Kazancı"
+          value={data ? formatCurrency(data.kpis.totalRevenue, currency) : "—"}
+          icon={Wallet}
+          hint={data ? `${data.kpis.activeAppointments} aktif randevu` : "Yükleniyor..."}
+        />
+        <MetricCard
+          label="Tamamlanan İşlem"
+          value={data ? data.kpis.completedTransactions : "—"}
+          icon={CheckCircle2}
+          hint={
+            data
+              ? `${data.kpis.cancelledCount} iptal · ${data.kpis.noShowCount} gelmedi`
+              : "Yükleniyor..."
+          }
+        />
+        <MetricCard
+          label="Ortalama Sepet"
+          value={data ? formatCurrency(data.kpis.averageBasket, currency) : "—"}
+          icon={TrendingUp}
+          hint="Tamamlanan işlem başına"
+        />
+        <MetricCard
+          label={`Yeni ${customerLabel} / Tekrar`}
+          value={data ? `${data.kpis.newCustomers} / %${data.kpis.repeatRate}` : "—"}
+          icon={UserPlus}
+          hint="Dönem içi yeni kayıt ve sadakat"
+        />
       </div>
 
       {/* Charts */}

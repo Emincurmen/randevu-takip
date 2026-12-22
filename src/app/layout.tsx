@@ -2,18 +2,24 @@ import type { Metadata } from "next";
 import {
   Fira_Code,
   Fira_Sans,
+  Geist,
   Inter,
   Open_Sans,
   Plus_Jakarta_Sans,
-  Poppins, Geist } from "next/font/google";
+  Poppins,
+} from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { DEFAULT_THEME_CONFIG } from "@/lib/theme";
+import { DEFAULT_THEME_CONFIG, THEME_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+  display: "swap",
+});
 
 const firaSans = Fira_Sans({
   subsets: ["latin", "latin-ext"],
@@ -66,30 +72,36 @@ export const metadata: Metadata = {
     "Çok kiracılı işletmeler için randevu takvimi, müşteri CRM, ekip yetkilendirme ve analitik platformu.",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem('${THEME_STORAGE_KEY}');if(!raw)return;var c=JSON.parse(raw);var r=document.documentElement;if(c.palette)r.setAttribute('data-palette',c.palette);if(c.fontFamily)r.setAttribute('data-font',c.fontFamily);if(c.fontScale)r.setAttribute('data-font-scale',c.fontScale);if(c.radius)r.setAttribute('data-radius',c.radius);}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const fontVars = [
+    plusJakartaSans.variable,
+    inter.variable,
     firaSans.variable,
     firaCode.variable,
-    plusJakartaSans.variable,
     poppins.variable,
-    inter.variable,
     openSans.variable,
+    geist.variable,
   ].join(" ");
 
   return (
     <html
       lang="tr"
-      className={cn(fontVars, "font-sans", geist.variable)}
+      className={cn(fontVars)}
       data-palette={DEFAULT_THEME_CONFIG.palette}
       data-font={DEFAULT_THEME_CONFIG.fontFamily}
       data-font-scale={DEFAULT_THEME_CONFIG.fontScale}
       data-radius={DEFAULT_THEME_CONFIG.radius}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider initialTheme={DEFAULT_THEME_CONFIG}>
           <TooltipProvider>

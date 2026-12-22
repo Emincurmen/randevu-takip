@@ -109,7 +109,9 @@ function SidebarNavContent({
     <>
       {navGroups.map((group) => (
         <SidebarGroup key={group.id}>
-          <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">
+            {group.label}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {group.items.map((item) => {
@@ -181,20 +183,20 @@ export function AppSidebar({
   };
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="border-b border-sidebar-border/80 px-3 py-3">
+    <Sidebar collapsible="icon" variant="inset">
+      <SidebarHeader className="px-2 pt-3 pb-2">
         <Link
           href="/"
-          className="flex items-center gap-2.5 overflow-hidden rounded-lg px-1 py-0.5 transition-colors hover:bg-sidebar-accent/50"
+          className="flex items-center gap-2.5 overflow-hidden rounded-lg px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <CalendarCheck className="h-4 w-4" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs">
+            <CalendarCheck className="h-3.5 w-3.5" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
+            <span className="truncate text-[13px] font-semibold leading-tight tracking-tight text-sidebar-foreground">
               {tenantName}
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-[11px] leading-tight text-muted-foreground">
               {businessLabel}
             </span>
           </div>
@@ -207,7 +209,7 @@ export function AppSidebar({
         </React.Suspense>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/80 p-2">
+      <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>

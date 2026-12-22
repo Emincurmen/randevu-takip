@@ -64,16 +64,16 @@ export function TimeGridCalendar({
   const showDayHeaderRow = days.length > 1;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xs dark:shadow-none">
       <div className="flex h-full flex-col overflow-x-auto">
         {showDayHeaderRow ? (
           <div
-            className="grid min-w-fit shrink-0 border-b"
+            className="grid min-w-fit shrink-0 border-b border-border/80 bg-muted/25"
             style={{ gridTemplateColumns }}
           >
             <div />
             {days.map((day) => (
-              <div key={day.dateKey} className="border-l p-2 text-center">
+              <div key={day.dateKey} className="border-l border-border/70 p-2 text-center">
                 <p className="text-xs text-muted-foreground">{day.label}</p>
                 <p
                   className={cn(
@@ -109,7 +109,7 @@ export function TimeGridCalendar({
           {days.map((day) => {
             const dayKey = getDayKeyFromDateKey(day.dateKey);
             return (
-              <div key={day.dateKey} className="relative border-l">
+              <div key={day.dateKey} className="relative border-l border-border/70">
                 <TimeGridColumn
                   dateKey={day.dateKey}
                   dayKey={dayKey}

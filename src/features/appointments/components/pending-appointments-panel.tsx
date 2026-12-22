@@ -15,9 +15,10 @@ import {
 import { toast } from "sonner";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { DataTableShell } from "@/components/ui-kit/data-table-shell";
+import { SegmentedControl } from "@/components/ui-kit/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -189,73 +190,76 @@ export function PendingAppointmentsPanel({
   }
 
   return (
-    <Card className="overflow-hidden py-0">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
+    <DataTableShell
+      toolbar={
+        <>
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Talep kaynağı filtresi"
+            value={sourceFilter}
+            onChange={(val) => {
+              setSourceFilter(val);
+              setPage(1);
+            }}
+            options={[
               { value: "ALL", label: "Tümü" },
-              { value: "WEBSITE", label: "Web Talepleri" },
+              { value: "WEBSITE", label: "Web Talepleri", icon: Globe },
               { value: "CRM", label: "Panel" },
-            ] as const
-          ).map((opt) => (
-            <Button
-              key={opt.value}
-              type="button"
-              variant={sourceFilter === opt.value ? "default" : "outline"}
-              size="sm"
-              className="min-h-9 gap-1.5"
-              onClick={() => {
-                setSourceFilter(opt.value);
-                setPage(1);
-              }}
-            >
-              {opt.value === "WEBSITE" ? <Globe className="h-3.5 w-3.5" /> : null}
-              {opt.label}
-            </Button>
+            ]}
+          />
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Müşteri, telefon veya uzman ara..."
+              className="h-9 pl-9"
+            />
+          </div>
+        </>
+      }
+      footer={
+        <DataTablePagination
+          meta={meta}
+          onPageChange={(nextPage) => setPage(nextPage)}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+          itemLabel="talep"
+        />
+      }
+    >
+      {/* Content */}
+      {loading ? (
+        <div className="space-y-3 p-4">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-lg" />
           ))}
         </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Müşteri, telefon veya uzman ara..."
-            className="h-9 pl-9"
-          />
-        </div>
-      </div>
-
-      {/* Content */}
-      <CardContent className="p-4">
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-lg" />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
+      ) : items.length === 0 ? (
+        <div className="p-4">
           <EmptyState
             icon={BellRing}
             title="Onay bekleyen talep yok"
             description="Seçili filtrelerle eşleşen bekleyen randevu bulunmuyor."
           />
-        ) : (
-          <div className="space-y-2.5">
-            {items.map((group) => {
-              const isBusy = busyGroupId === group.groupId;
-              const isWebsite = group.source === "WEBSITE";
-              const canSendWa =
-                permissions.canWhatsapp &&
-                permissions.canViewPhone &&
-                Boolean(group.customerPhoneRaw);
-              return (
-                <div
-                  key={group.groupId}
-                  className="flex flex-col gap-3 rounded-lg border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between"
-                >
+        </div>
+      ) : (
+        <div className="divide-y divide-border/60">
+          {items.map((group) => {
+            const isBusy = busyGroupId === group.groupId;
+            const isWebsite = group.source === "WEBSITE";
+            const canSendWa =
+              permissions.canWhatsapp &&
+              permissions.canViewPhone &&
+              Boolean(group.customerPhoneRaw);
+            return (
+              <div
+                key={group.groupId}
+                className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/25 lg:flex-row lg:items-center lg:justify-between"
+              >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
@@ -366,20 +370,9 @@ export function PendingAppointmentsPanel({
                   </div>
                 </div>
               );
-            })}
-          </div>
-        )}
-      </CardContent>
-
-      <DataTablePagination
-        meta={meta}
-        onPageChange={(nextPage) => setPage(nextPage)}
-        onLimitChange={(nextLimit) => {
-          setLimit(nextLimit);
-          setPage(1);
-        }}
-        itemLabel="talep"
-      />
+          })}
+        </div>
+      )}
 
       <RescheduleDialog
         group={rescheduleTarget}
@@ -391,6 +384,6 @@ export function PendingAppointmentsPanel({
         }}
         onRescheduled={() => void fetchPending()}
       />
-    </Card>
+    </DataTableShell>
   );
 }

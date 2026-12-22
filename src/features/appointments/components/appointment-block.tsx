@@ -49,9 +49,9 @@ export function AppointmentBlock({
         type="button"
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "bg-card absolute flex flex-col justify-center gap-0.5 overflow-hidden rounded-none border border-l-[3px] px-2 py-1 text-left shadow-sm transition-all duration-150 hover:z-20 hover:shadow-md focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "bg-card hover:bg-muted/50 absolute flex flex-col justify-center gap-0.5 overflow-hidden rounded-none border border-border/80 border-l-[3px] px-2 py-1 text-left shadow-2xs transition-colors duration-150 hover:z-20 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:border-border dark:shadow-none",
           config.accentClassName,
-          config.isVoided && "opacity-60"
+          config.isVoided && "opacity-55"
         )}
         style={{ ...style, minHeight: MIN_CARD_HEIGHT_PX }}
       >

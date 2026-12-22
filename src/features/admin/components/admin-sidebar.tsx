@@ -113,25 +113,22 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
   };
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="border-b border-sidebar-border/80 px-3 py-3">
+    <Sidebar collapsible="icon" variant="inset">
+      <SidebarHeader className="px-2 pt-3 pb-2">
         <Link
           href="/admin"
-          className="flex items-center gap-2.5 overflow-hidden rounded-lg px-1 py-0.5 transition-colors hover:bg-sidebar-accent/50"
+          className="flex items-center gap-2.5 overflow-hidden rounded-lg px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background shadow-sm">
-            <ShieldCheck className="h-4 w-4" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs">
+            <ShieldCheck className="h-3.5 w-3.5" />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
+          <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+            <span className="truncate text-[13px] font-semibold leading-tight tracking-tight text-sidebar-foreground">
               RandevuTakip
             </span>
-            <Badge
-              variant="secondary"
-              className="h-4 w-fit px-1.5 text-[10px] font-semibold tracking-wide uppercase"
-            >
+            <span className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
               Super Admin
-            </Badge>
+            </span>
           </div>
         </Link>
       </SidebarHeader>
@@ -139,7 +136,9 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
       <SidebarContent>
         {ADMIN_NAV_GROUPS.map((group) => (
           <SidebarGroup key={group.id}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
@@ -171,7 +170,7 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/80 p-2">
+      <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>

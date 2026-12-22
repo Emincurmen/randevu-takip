@@ -64,15 +64,12 @@ export default async function DashboardLayout({
     hasPermission(user, "appointments_confirm") ||
     hasPermission(user, "appointments_cancel");
 
+  const canCreateAppointment = hasPermission(user, "appointments_create");
+  const canManageCustomers = hasPermission(user, "customers_manage");
+
   return (
-    <div
-      data-palette={user.effectiveTheme.palette}
-      data-font={user.effectiveTheme.fontFamily}
-      data-font-scale={user.effectiveTheme.fontScale}
-      data-radius={user.effectiveTheme.radius}
-      className="min-h-screen w-full"
-    >
-      <ThemeHydrator theme={user.effectiveTheme} />
+    <>
+      <ThemeHydrator userId={user.id} theme={user.effectiveTheme} />
       <SidebarProvider>
         <AppSidebar
           tenantName={tenant.name}
@@ -85,16 +82,21 @@ export default async function DashboardLayout({
             role: user.role,
           }}
         />
-        <SidebarInset>
+        <SidebarInset className="min-w-0">
           <HeaderBar
             terminology={tenant.terminology}
+            navGroups={navGroups}
+            canCreateAppointment={canCreateAppointment}
+            canManageCustomers={canManageCustomers}
             initialNotifications={initialNotifications}
             initialUnreadCount={unreadCount}
             canRevertAutoComplete={canRevertAutoComplete}
           />
-          <main className="flex-1 p-4 md:p-6">{children}</main>
+          <div className="flex-1 p-4 md:p-6 lg:p-7">
+            <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+          </div>
         </SidebarInset>
       </SidebarProvider>
-    </div>
+    </>
   );
 }

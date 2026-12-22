@@ -7,6 +7,7 @@ import type { BillingCycle, BusinessType, SubscriptionStatus } from "@prisma/cli
 import { toast } from "sonner";
 import { DataTablePagination } from "@/components/data-table-pagination";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/ui-kit/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -158,18 +159,11 @@ export function TenantsClient({ plans }: TenantsClientProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            İşletmeler
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Platformdaki tüm işletmeleri görüntüleyin, filtreleyin ve yeni işletme
-            ekleyin.
-          </p>
-        </div>
-        <CreateTenantDialog plans={plans} onCreated={refetchTenants} />
-      </div>
+      <PageHeader
+        title="İşletmeler"
+        description="Platformdaki tüm işletmeleri görüntüleyin, filtreleyin ve yeni işletme ekleyin."
+        actions={<CreateTenantDialog plans={plans} onCreated={refetchTenants} />}
+      />
 
       <Card>
         <CardContent className="p-4">

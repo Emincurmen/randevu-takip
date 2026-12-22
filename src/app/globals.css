@@ -39,300 +39,712 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-brand-accent: var(--brand-accent);
   --color-brand-accent-foreground: var(--brand-accent-foreground);
-  --font-sans: var(--active-font-sans, var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif);
-  --font-mono: var(--font-fira-code), ui-monospace, monospace;
+  --font-sans: var(--active-font-sans, var(--font-jakarta), ui-sans-serif, system-ui, sans-serif);
+  --font-heading: var(--active-font-sans, var(--font-jakarta), ui-sans-serif, system-ui, sans-serif);
+  --font-mono: var(--font-fira-code), ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-heading: var(--active-font-sans, var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-3xl: calc(var(--radius) * 2.0);
+  --radius-4xl: calc(var(--radius) * 2.4);
 }
 
 /* =========================================================================
-   Base Tokens & Default Palette (Ocean — matches design-system MASTER.md)
+   Base Defaults (Ocean Light & Ocean Dark)
+   Mutually exclusive html:not(.dark)[data-palette] / html.dark[data-palette]
+   guarantees zero specificity collisions across all 6 themes and portals.
    ========================================================================= */
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
-  --active-font-sans: var(--font-fira-sans);
+  --active-font-sans: var(--font-jakarta);
   --base-font-size: 15px;
 
-  --background: #f5f9fc;
-  --foreground: #0f172a;
+  --background: #f6f8fb;
+  --foreground: #0b1220;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0b1220;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #0b1220;
 
-  --primary: #0284c7;
+  --primary: #0369a1;
   --primary-foreground: #ffffff;
-  --brand-accent: #059669;
+  --brand-accent: #0d9488;
   --brand-accent-foreground: #ffffff;
 
-  --secondary: #e8f3fa;
-  --secondary-foreground: #0f172a;
-  --muted: #eef5f9;
-  --muted-foreground: #475569;
-  --accent: #e0f2fe;
+  --secondary: #eaf1f8;
+  --secondary-foreground: #0b1220;
+  --muted: #edf2f7;
+  --muted-foreground: #526176;
+  --accent: #e4effa;
   --accent-foreground: #0c4a6e;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
-  --border: #dbe7f0;
-  --input: #cbdbe7;
-  --ring: #0284c7;
+  --border: #dde5ef;
+  --input: #cdd8e6;
+  --ring: #0369a1;
 
-  --chart-1: #0284c7;
-  --chart-2: #059669;
-  --chart-3: #0ea5e9;
-  --chart-4: #f59e0b;
-  --chart-5: #6366f1;
+  --chart-1: #0369a1;
+  --chart-2: #0d9488;
+  --chart-3: #38bdf8;
+  --chart-4: #d97706;
+  --chart-5: #475569;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0284c7;
+  --sidebar: #f0f4f9;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #0369a1;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e0f2fe;
+  --sidebar-accent: #e1ecf7;
   --sidebar-accent-foreground: #0c4a6e;
-  --sidebar-border: #e2edf5;
-  --sidebar-ring: #0284c7;
+  --sidebar-border: #dce5f0;
+  --sidebar-ring: #0369a1;
 }
 
-.dark {
-  --background: #0b1220;
-  --foreground: #f1f5f9;
-  --card: #111b2e;
-  --card-foreground: #f1f5f9;
-  --popover: #111b2e;
-  --popover-foreground: #f1f5f9;
+html.dark {
+  color-scheme: dark;
+
+  --background: #070d16;
+  --foreground: #edf3fa;
+  --card: #0e1624;
+  --card-foreground: #edf3fa;
+  --popover: #121c2e;
+  --popover-foreground: #edf3fa;
 
   --primary: #38bdf8;
-  --primary-foreground: #082f49;
-  --brand-accent: #10b981;
-  --brand-accent-foreground: #022c22;
+  --primary-foreground: #062236;
+  --brand-accent: #2dd4bf;
+  --brand-accent-foreground: #042f2e;
 
-  --secondary: #1b2840;
-  --secondary-foreground: #e2e8f0;
-  --muted: #172338;
-  --muted-foreground: #94a3b8;
-  --accent: #16304d;
-  --accent-foreground: #bae6fd;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --secondary: #162338;
+  --secondary-foreground: #e2ecf8;
+  --muted: #152033;
+  --muted-foreground: #8fa3bd;
+  --accent: #172b45;
+  --accent-foreground: #cceeff;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
 
-  --border: #1f304a;
-  --input: #273a57;
+  --border: #1d2c44;
+  --input: #263956;
   --ring: #38bdf8;
 
   --chart-1: #38bdf8;
-  --chart-2: #34d399;
-  --chart-3: #818cf8;
+  --chart-2: #2dd4bf;
+  --chart-3: #60a5fa;
   --chart-4: #fbbf24;
-  --chart-5: #fb7185;
+  --chart-5: #94a3b8;
 
-  --sidebar: #0e1729;
-  --sidebar-foreground: #e2e8f0;
+  --sidebar: #0a111d;
+  --sidebar-foreground: #e2ecf8;
   --sidebar-primary: #38bdf8;
-  --sidebar-primary-foreground: #082f49;
-  --sidebar-accent: #16304d;
-  --sidebar-accent-foreground: #e0f2fe;
-  --sidebar-border: #1c2c45;
+  --sidebar-primary-foreground: #062236;
+  --sidebar-accent: #15253d;
+  --sidebar-accent-foreground: #cceeff;
+  --sidebar-border: #18273e;
   --sidebar-ring: #38bdf8;
 }
 
 /* =========================================================================
-   Multi-Theme Palette Overrides (Light + Dark)
+   1. SLATE — Kurumsal Nötr (Graphite Swiss)
    ========================================================================= */
 
-[data-palette="indigo"] {
-  --primary: #4f46e5;
+html:not(.dark)[data-palette="slate"] {
+  color-scheme: light;
+  --background: #f7f8fa;
+  --foreground: #090d16;
+  --card: #ffffff;
+  --card-foreground: #090d16;
+  --popover: #ffffff;
+  --popover-foreground: #090d16;
+
+  --primary: #111827;
   --primary-foreground: #ffffff;
-  --brand-accent: #0ea5e9;
-  --accent: #eef2ff;
-  --accent-foreground: #312e81;
-  --ring: #4f46e5;
-  --sidebar-primary: #4f46e5;
-  --sidebar-accent: #eef2ff;
-  --sidebar-accent-foreground: #312e81;
-  --sidebar-ring: #4f46e5;
-  --chart-1: #4f46e5;
-  --chart-2: #0ea5e9;
-}
-.dark[data-palette="indigo"] {
-  --primary: #818cf8;
-  --primary-foreground: #1e1b4b;
-  --accent: #24234a;
-  --accent-foreground: #e0e7ff;
-  --ring: #818cf8;
-  --sidebar-primary: #818cf8;
-  --sidebar-primary-foreground: #1e1b4b;
-  --sidebar-accent: #24234a;
-  --sidebar-accent-foreground: #e0e7ff;
-  --sidebar-ring: #818cf8;
-  --chart-1: #818cf8;
+  --brand-accent: #0f766e;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #eef1f5;
+  --secondary-foreground: #090d16;
+  --muted: #f0f2f5;
+  --muted-foreground: #5c6574;
+  --accent: #ebeff4;
+  --accent-foreground: #090d16;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #e3e7ee;
+  --input: #d5dce6;
+  --ring: #111827;
+
+  --chart-1: #111827;
+  --chart-2: #0f766e;
+  --chart-3: #475569;
+  --chart-4: #d97706;
+  --chart-5: #0284c7;
+
+  --sidebar: #f2f4f7;
+  --sidebar-foreground: #090d16;
+  --sidebar-primary: #111827;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5e9f0;
+  --sidebar-accent-foreground: #090d16;
+  --sidebar-border: #e2e6ee;
+  --sidebar-ring: #111827;
 }
 
-[data-palette="rose"] {
-  --primary: #be185d;
-  --primary-foreground: #ffffff;
-  --brand-accent: #e11d48;
-  --background: #fcf7f9;
-  --muted: #f7eef2;
-  --border: #eedbe3;
-  --accent: #fce7f3;
-  --accent-foreground: #831843;
-  --ring: #be185d;
-  --sidebar-primary: #be185d;
-  --sidebar-accent: #fce7f3;
-  --sidebar-accent-foreground: #831843;
-  --sidebar-ring: #be185d;
-  --chart-1: #be185d;
-  --chart-2: #e11d48;
-}
-.dark[data-palette="rose"] {
-  --primary: #f472b6;
-  --primary-foreground: #500724;
-  --accent: #3d182b;
-  --accent-foreground: #fce7f3;
-  --ring: #f472b6;
-  --sidebar-primary: #f472b6;
-  --sidebar-primary-foreground: #500724;
-  --sidebar-accent: #3d182b;
-  --sidebar-accent-foreground: #fce7f3;
-  --sidebar-ring: #f472b6;
-  --chart-1: #f472b6;
+html.dark[data-palette="slate"] {
+  color-scheme: dark;
+  --background: #090b0f;
+  --foreground: #f3f5f8;
+  --card: #11141b;
+  --card-foreground: #f3f5f8;
+  --popover: #151922;
+  --popover-foreground: #f3f5f8;
+
+  --primary: #f3f5f8;
+  --primary-foreground: #090b0f;
+  --brand-accent: #2dd4bf;
+  --brand-accent-foreground: #042f2e;
+
+  --secondary: #1b202b;
+  --secondary-foreground: #eef1f6;
+  --muted: #181c26;
+  --muted-foreground: #949dad;
+  --accent: #202635;
+  --accent-foreground: #f3f5f8;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #222836;
+  --input: #2b3243;
+  --ring: #d1d5db;
+
+  --chart-1: #e2e8f0;
+  --chart-2: #2dd4bf;
+  --chart-3: #94a3b8;
+  --chart-4: #fbbf24;
+  --chart-5: #38bdf8;
+
+  --sidebar: #0d1016;
+  --sidebar-foreground: #e5e9f0;
+  --sidebar-primary: #f3f5f8;
+  --sidebar-primary-foreground: #090b0f;
+  --sidebar-accent: #1a202d;
+  --sidebar-accent-foreground: #f3f5f8;
+  --sidebar-border: #1e2431;
+  --sidebar-ring: #d1d5db;
 }
 
-[data-palette="emerald"] {
-  --primary: #047857;
+/* =========================================================================
+   2. OCEAN — Kurumsal Mavi (Executive Steel Blue)
+   ========================================================================= */
+
+html:not(.dark)[data-palette="ocean"] {
+  color-scheme: light;
+  --background: #f6f8fb;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+
+  --primary: #0369a1;
   --primary-foreground: #ffffff;
   --brand-accent: #0d9488;
-  --background: #f4fbf8;
-  --muted: #e8f5ef;
-  --border: #d2e9df;
-  --accent: #d1fae5;
-  --accent-foreground: #064e3b;
-  --ring: #047857;
-  --sidebar-primary: #047857;
-  --sidebar-accent: #d1fae5;
-  --sidebar-accent-foreground: #064e3b;
-  --sidebar-ring: #047857;
-  --chart-1: #047857;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #eaf1f8;
+  --secondary-foreground: #0b1220;
+  --muted: #edf2f7;
+  --muted-foreground: #526176;
+  --accent: #e4effa;
+  --accent-foreground: #0c4a6e;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #dde5ef;
+  --input: #cdd8e6;
+  --ring: #0369a1;
+
+  --chart-1: #0369a1;
   --chart-2: #0d9488;
-}
-.dark[data-palette="emerald"] {
-  --primary: #34d399;
-  --primary-foreground: #022c22;
-  --accent: #10332b;
-  --accent-foreground: #d1fae5;
-  --ring: #34d399;
-  --sidebar-primary: #34d399;
-  --sidebar-primary-foreground: #022c22;
-  --sidebar-accent: #10332b;
-  --sidebar-accent-foreground: #d1fae5;
-  --sidebar-ring: #34d399;
-  --chart-1: #34d399;
+  --chart-3: #38bdf8;
+  --chart-4: #d97706;
+  --chart-5: #475569;
+
+  --sidebar: #f0f4f9;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #0369a1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e1ecf7;
+  --sidebar-accent-foreground: #0c4a6e;
+  --sidebar-border: #dce5f0;
+  --sidebar-ring: #0369a1;
 }
 
-[data-palette="amber"] {
-  --primary: #b45309;
-  --primary-foreground: #ffffff;
-  --brand-accent: #d97706;
-  --background: #fdfaf5;
-  --muted: #f7efe2;
-  --border: #eadbc2;
-  --accent: #fef3c7;
-  --accent-foreground: #78350f;
-  --ring: #b45309;
-  --sidebar-primary: #b45309;
-  --sidebar-accent: #fef3c7;
-  --sidebar-accent-foreground: #78350f;
-  --sidebar-ring: #b45309;
-  --chart-1: #b45309;
-  --chart-2: #d97706;
-}
-.dark[data-palette="amber"] {
-  --primary: #fbbf24;
-  --primary-foreground: #451a03;
-  --accent: #3d2a12;
-  --accent-foreground: #fef3c7;
-  --ring: #fbbf24;
-  --sidebar-primary: #fbbf24;
-  --sidebar-primary-foreground: #451a03;
-  --sidebar-accent: #3d2a12;
-  --sidebar-accent-foreground: #fef3c7;
-  --sidebar-ring: #fbbf24;
-  --chart-1: #fbbf24;
+html.dark[data-palette="ocean"] {
+  color-scheme: dark;
+  --background: #070d16;
+  --foreground: #edf3fa;
+  --card: #0e1624;
+  --card-foreground: #edf3fa;
+  --popover: #121c2e;
+  --popover-foreground: #edf3fa;
+
+  --primary: #38bdf8;
+  --primary-foreground: #062236;
+  --brand-accent: #2dd4bf;
+  --brand-accent-foreground: #042f2e;
+
+  --secondary: #162338;
+  --secondary-foreground: #e2ecf8;
+  --muted: #152033;
+  --muted-foreground: #8fa3bd;
+  --accent: #172b45;
+  --accent-foreground: #cceeff;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #1d2c44;
+  --input: #263956;
+  --ring: #38bdf8;
+
+  --chart-1: #38bdf8;
+  --chart-2: #2dd4bf;
+  --chart-3: #60a5fa;
+  --chart-4: #fbbf24;
+  --chart-5: #94a3b8;
+
+  --sidebar: #0a111d;
+  --sidebar-foreground: #e2ecf8;
+  --sidebar-primary: #38bdf8;
+  --sidebar-primary-foreground: #062236;
+  --sidebar-accent: #15253d;
+  --sidebar-accent-foreground: #cceeff;
+  --sidebar-border: #18273e;
+  --sidebar-ring: #38bdf8;
 }
 
-[data-palette="slate"] {
-  --primary: #334155;
+/* =========================================================================
+   3. INDIGO — Gece Lacivert (Midnight Indigo)
+   ========================================================================= */
+
+html:not(.dark)[data-palette="indigo"] {
+  color-scheme: light;
+  --background: #f7f8fc;
+  --foreground: #0f1224;
+  --card: #ffffff;
+  --card-foreground: #0f1224;
+  --popover: #ffffff;
+  --popover-foreground: #0f1224;
+
+  --primary: #3730a3;
   --primary-foreground: #ffffff;
   --brand-accent: #0284c7;
-  --background: #f8fafc;
-  --muted: #f1f5f9;
-  --border: #e2e8f0;
-  --accent: #e2e8f0;
-  --accent-foreground: #0f172a;
-  --ring: #334155;
-  --sidebar-primary: #334155;
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-ring: #334155;
-  --chart-1: #334155;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #eceff9;
+  --secondary-foreground: #0f1224;
+  --muted: #eef0f8;
+  --muted-foreground: #565d78;
+  --accent: #e6eaf8;
+  --accent-foreground: #272270;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #dfe3f0;
+  --input: #cfd5e8;
+  --ring: #3730a3;
+
+  --chart-1: #3730a3;
   --chart-2: #0284c7;
+  --chart-3: #6366f1;
+  --chart-4: #0d9488;
+  --chart-5: #64748b;
+
+  --sidebar: #f1f3fa;
+  --sidebar-foreground: #0f1224;
+  --sidebar-primary: #3730a3;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e4e8f7;
+  --sidebar-accent-foreground: #272270;
+  --sidebar-border: #dce0ef;
+  --sidebar-ring: #3730a3;
 }
-.dark[data-palette="slate"] {
-  --primary: #cbd5e1;
-  --primary-foreground: #0f172a;
-  --accent: #1e293b;
-  --accent-foreground: #f1f5f9;
-  --ring: #cbd5e1;
-  --sidebar-primary: #cbd5e1;
-  --sidebar-primary-foreground: #0f172a;
-  --sidebar-accent: #1e293b;
-  --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-ring: #cbd5e1;
-  --chart-1: #cbd5e1;
+
+html.dark[data-palette="indigo"] {
+  color-scheme: dark;
+  --background: #090a14;
+  --foreground: #eef0fa;
+  --card: #111324;
+  --card-foreground: #eef0fa;
+  --popover: #16192e;
+  --popover-foreground: #eef0fa;
+
+  --primary: #818cf8;
+  --primary-foreground: #0e1033;
+  --brand-accent: #38bdf8;
+  --brand-accent-foreground: #062236;
+
+  --secondary: #1b1f38;
+  --secondary-foreground: #e5e8f8;
+  --muted: #191d33;
+  --muted-foreground: #969cb8;
+  --accent: #21264a;
+  --accent-foreground: #dde2ff;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #232845;
+  --input: #2d3458;
+  --ring: #818cf8;
+
+  --chart-1: #818cf8;
+  --chart-2: #38bdf8;
+  --chart-3: #a5b4fc;
+  --chart-4: #34d399;
+  --chart-5: #94a3b8;
+
+  --sidebar: #0c0e1b;
+  --sidebar-foreground: #e5e8f8;
+  --sidebar-primary: #818cf8;
+  --sidebar-primary-foreground: #0e1033;
+  --sidebar-accent: #1b203d;
+  --sidebar-accent-foreground: #dde2ff;
+  --sidebar-border: #1e2340;
+  --sidebar-ring: #818cf8;
+}
+
+/* =========================================================================
+   4. EMERALD — Klinik Yeşil (Botanical Forest)
+   ========================================================================= */
+
+html:not(.dark)[data-palette="emerald"] {
+  color-scheme: light;
+  --background: #f5f9f7;
+  --foreground: #0a1712;
+  --card: #ffffff;
+  --card-foreground: #0a1712;
+  --popover: #ffffff;
+  --popover-foreground: #0a1712;
+
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --brand-accent: #0f766e;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #e7f3ed;
+  --secondary-foreground: #0a1712;
+  --muted: #ebf3ef;
+  --muted-foreground: #4c645a;
+  --accent: #dcf0e6;
+  --accent-foreground: #064e3b;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #d8e7df;
+  --input: #c6dbd0;
+  --ring: #047857;
+
+  --chart-1: #047857;
+  --chart-2: #0f766e;
+  --chart-3: #10b981;
+  --chart-4: #d97706;
+  --chart-5: #475569;
+
+  --sidebar: #edf5f1;
+  --sidebar-foreground: #0a1712;
+  --sidebar-primary: #047857;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dceee5;
+  --sidebar-accent-foreground: #064e3b;
+  --sidebar-border: #d4e5dc;
+  --sidebar-ring: #047857;
+}
+
+html.dark[data-palette="emerald"] {
+  color-scheme: dark;
+  --background: #07100c;
+  --foreground: #ecf5f0;
+  --card: #0e1a15;
+  --card-foreground: #ecf5f0;
+  --popover: #12211b;
+  --popover-foreground: #ecf5f0;
+
+  --primary: #34d399;
+  --primary-foreground: #04251a;
+  --brand-accent: #2dd4bf;
+  --brand-accent-foreground: #042f2e;
+
+  --secondary: #162921;
+  --secondary-foreground: #e0efe7;
+  --muted: #15261f;
+  --muted-foreground: #8ca89b;
+  --accent: #163327;
+  --accent-foreground: #c7f7e4;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #1e352b;
+  --input: #274437;
+  --ring: #34d399;
+
+  --chart-1: #34d399;
+  --chart-2: #2dd4bf;
+  --chart-3: #6ee7b7;
+  --chart-4: #fbbf24;
+  --chart-5: #94a3b8;
+
+  --sidebar: #0a1410;
+  --sidebar-foreground: #e0efe7;
+  --sidebar-primary: #34d399;
+  --sidebar-primary-foreground: #04251a;
+  --sidebar-accent: #152c22;
+  --sidebar-accent-foreground: #c7f7e4;
+  --sidebar-border: #1a3026;
+  --sidebar-ring: #34d399;
+}
+
+/* =========================================================================
+   5. ROSE — Estetik Gül (Editorial Bordeaux)
+   ========================================================================= */
+
+html:not(.dark)[data-palette="rose"] {
+  color-scheme: light;
+  --background: #faf7f8;
+  --foreground: #190e13;
+  --card: #ffffff;
+  --card-foreground: #190e13;
+  --popover: #ffffff;
+  --popover-foreground: #190e13;
+
+  --primary: #9f1239;
+  --primary-foreground: #ffffff;
+  --brand-accent: #be123c;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #f4eaee;
+  --secondary-foreground: #190e13;
+  --muted: #f3ecef;
+  --muted-foreground: #6b555f;
+  --accent: #f7e4ec;
+  --accent-foreground: #70102b;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #e8dce1;
+  --input: #dccbd2;
+  --ring: #9f1239;
+
+  --chart-1: #9f1239;
+  --chart-2: #be123c;
+  --chart-3: #d97706;
+  --chart-4: #0f766e;
+  --chart-5: #64748b;
+
+  --sidebar: #f5eff2;
+  --sidebar-foreground: #190e13;
+  --sidebar-primary: #9f1239;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eedee5;
+  --sidebar-accent-foreground: #70102b;
+  --sidebar-border: #e6d8de;
+  --sidebar-ring: #9f1239;
+}
+
+html.dark[data-palette="rose"] {
+  color-scheme: dark;
+  --background: #10090c;
+  --foreground: #f8eff2;
+  --card: #1a1015;
+  --card-foreground: #f8eff2;
+  --popover: #22151b;
+  --popover-foreground: #f8eff2;
+
+  --primary: #fb7185;
+  --primary-foreground: #2e0612;
+  --brand-accent: #f43f5e;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #291921;
+  --secondary-foreground: #f3e4ea;
+  --muted: #26181f;
+  --muted-foreground: #b296a2;
+  --accent: #381d29;
+  --accent-foreground: #ffe0e6;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #35212a;
+  --input: #442b36;
+  --ring: #fb7185;
+
+  --chart-1: #fb7185;
+  --chart-2: #fda4af;
+  --chart-3: #fbbf24;
+  --chart-4: #2dd4bf;
+  --chart-5: #94a3b8;
+
+  --sidebar: #140c10;
+  --sidebar-foreground: #f3e4ea;
+  --sidebar-primary: #fb7185;
+  --sidebar-primary-foreground: #2e0612;
+  --sidebar-accent: #2e1923;
+  --sidebar-accent-foreground: #ffe0e6;
+  --sidebar-border: #2f1c25;
+  --sidebar-ring: #fb7185;
+}
+
+/* =========================================================================
+   6. AMBER — Sıcak Bronz (Warm Espresso)
+   ========================================================================= */
+
+html:not(.dark)[data-palette="amber"] {
+  color-scheme: light;
+  --background: #faf8f5;
+  --foreground: #18130c;
+  --card: #ffffff;
+  --card-foreground: #18130c;
+  --popover: #ffffff;
+  --popover-foreground: #18130c;
+
+  --primary: #92400e;
+  --primary-foreground: #ffffff;
+  --brand-accent: #b45309;
+  --brand-accent-foreground: #ffffff;
+
+  --secondary: #f2ebe0;
+  --secondary-foreground: #18130c;
+  --muted: #f2ede5;
+  --muted-foreground: #6b5e4d;
+  --accent: #f5e8d3;
+  --accent-foreground: #662b08;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #e6dfd2;
+  --input: #d8cebd;
+  --ring: #92400e;
+
+  --chart-1: #92400e;
+  --chart-2: #d97706;
+  --chart-3: #0f766e;
+  --chart-4: #475569;
+  --chart-5: #b45309;
+
+  --sidebar: #f4f0e9;
+  --sidebar-foreground: #18130c;
+  --sidebar-primary: #92400e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebe2d2;
+  --sidebar-accent-foreground: #662b08;
+  --sidebar-border: #e4dccf;
+  --sidebar-ring: #92400e;
+}
+
+html.dark[data-palette="amber"] {
+  color-scheme: dark;
+  --background: #100d09;
+  --foreground: #f7f3ec;
+  --card: #1a1610;
+  --card-foreground: #f7f3ec;
+  --popover: #221c14;
+  --popover-foreground: #f7f3ec;
+
+  --primary: #f59e0b;
+  --primary-foreground: #271303;
+  --brand-accent: #fbbf24;
+  --brand-accent-foreground: #271303;
+
+  --secondary: #282117;
+  --secondary-foreground: #f2eadf;
+  --muted: #262017;
+  --muted-foreground: #afa18d;
+  --accent: #382b18;
+  --accent-foreground: #fde9c4;
+  --destructive: #f87171;
+  --destructive-foreground: #2b0909;
+
+  --border: #352c20;
+  --input: #453a2a;
+  --ring: #f59e0b;
+
+  --chart-1: #f59e0b;
+  --chart-2: #fbbf24;
+  --chart-3: #2dd4bf;
+  --chart-4: #94a3b8;
+  --chart-5: #fb923c;
+
+  --sidebar: #14110c;
+  --sidebar-foreground: #f2eadf;
+  --sidebar-primary: #f59e0b;
+  --sidebar-primary-foreground: #271303;
+  --sidebar-accent: #2c2316;
+  --sidebar-accent-foreground: #fde9c4;
+  --sidebar-border: #2e251a;
+  --sidebar-ring: #f59e0b;
 }
 
 /* Font families */
-[data-font="fira"] {
+html[data-font="fira"] {
   --active-font-sans: var(--font-fira-sans);
 }
-[data-font="jakarta"] {
+html[data-font="jakarta"] {
   --active-font-sans: var(--font-jakarta);
 }
-[data-font="inter"] {
+html[data-font="inter"] {
   --active-font-sans: var(--font-inter);
 }
-[data-font="poppins"] {
+html[data-font="poppins"] {
   --active-font-sans: var(--font-poppins);
 }
 
 /* Font scale */
-[data-font-scale="sm"] {
+html[data-font-scale="sm"] {
   --base-font-size: 14px;
 }
-[data-font-scale="md"] {
+html[data-font-scale="md"] {
   --base-font-size: 15px;
 }
-[data-font-scale="lg"] {
+html[data-font-scale="lg"] {
   --base-font-size: 16px;
 }
 
 /* Corner radius */
-[data-radius="sharp"] {
+html[data-radius="sharp"] {
   --radius: 0.375rem;
 }
-[data-radius="balanced"] {
+html[data-radius="balanced"] {
   --radius: 0.625rem;
 }
-[data-radius="soft"] {
-  --radius: 0.9rem;
+html[data-radius="soft"] {
+  --radius: 0.875rem;
+}
+
+/* Closed-hours subtle diagonal hatch for calendar time grid */
+.stripe-closed {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--border) 60%, transparent) 6px,
+    color-mix(in srgb, var(--border) 60%, transparent) 7px
+  );
+  background-color: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+html.dark .stripe-closed {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--border) 55%, transparent) 6px,
+    color-mix(in srgb, var(--border) 55%, transparent) 7px
+  );
+  background-color: color-mix(in srgb, var(--background) 60%, transparent);
 }
 
 @layer base {

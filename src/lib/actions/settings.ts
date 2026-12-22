@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { logActivity } from "@/lib/audit";
 import { assertPermission } from "@/lib/auth/guards";
 import { getSessionUser } from "@/lib/auth/session";
-import { resolveThemeConfig, type ThemeConfig } from "@/lib/theme";
+import { resolveThemeConfig, sanitizeThemeConfig, type ThemeConfig, type ThemeMode } from "@/lib/theme";
 import { DEFAULT_WORKING_HOURS } from "@/lib/scheduling/working-hours";
 import {
   bookingSettingsSchema,
@@ -342,6 +342,37 @@ export async function resetUserThemeOverrideAction(): Promise<
   } catch (err) {
     console.error("[resetUserThemeOverrideAction]", err);
     return { ok: false, error: "Kişisel tema sıfırlanırken bir hata oluştu." };
+  }
+}
+
+export async function saveQuickThemeModeAction(
+  mode: ThemeMode
+): Promise<ActionResult> {
+  const user = await getSessionUser();
+  if (!user) {
+    return { ok: false, error: "Oturum açmanız gerekiyor." };
+  }
+
+  if (mode !== "light" && mode !== "dark" && mode !== "system") {
+    return { ok: false, error: "Geçersiz görünüm modu." };
+  }
+
+  try {
+    const existing = user.themeOverride
+      ? sanitizeThemeConfig(user.themeOverride)
+      : {};
+    const merged = { ...existing, mode };
+
+    await db.user.update({
+      where: { id: user.id },
+      data: { themeOverride: merged as Prisma.InputJsonValue },
+    });
+
+    // Intentionally omit revalidatePath so active dialogs/popovers never flicker or close on mode switch.
+    return { ok: true };
+  } catch (err) {
+    console.error("[saveQuickThemeModeAction]", err);
+    return { ok: false, error: "Tema modu kaydedilemedi." };
   }
 }
 

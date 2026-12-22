@@ -10,14 +10,17 @@ import {
   Plus,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PageHeader } from "@/components/ui-kit/page-header";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/components/ui-kit/segmented-control";
 import type {
   SchedulingSettings,
   WorkingHours,
 } from "@/lib/scheduling/working-hours";
-import { cn } from "@/lib/utils";
 import { pluralizeTr } from "@/lib/terminology";
 import { dispatchPendingCount } from "@/features/appointments/lib/pending-count";
 import type {
@@ -143,109 +146,77 @@ export function AppointmentsWorkspace({
 
   const apptPlural = pluralizeTr(tenant.appointmentLabel);
 
-  const tabs: {
-    id: ActiveTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-  }[] = [
-    { id: "calendar", label: "Takvim", icon: Calendar },
-    { id: "today", label: "Teyit Merkezi", icon: Clock },
+  const tabs: SegmentedOption<ActiveTab>[] = [
+    { value: "calendar", label: "Takvim", icon: Calendar },
+    { value: "today", label: "Teyit Merkezi", icon: Clock },
     {
-      id: "pending",
+      value: "pending",
       label: "Onay Bekleyenler",
       icon: BellRing,
       badge: pendingCount > 0 ? pendingCount : undefined,
     },
-    { id: "history", label: "Geçmiş", icon: History },
+    { value: "history", label: "Geçmiş", icon: History },
   ];
 
   return (
     <div className="space-y-4">
-      {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            {apptPlural}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {activeTab === "calendar"
-              ? "Günlük, haftalık ve aylık programı yönetin. Boş saate tıklayarak hızlıca kayıt ekleyin."
-              : activeTab === "today"
-                ? "Günlük WhatsApp teyit mesajlarını gönderin ve müşteri onaylarını tek ekrandan yönetin."
-                : activeTab === "pending"
-                  ? "Web sitesinden ve panelden gelen tüm onay bekleyen talepler."
-                  : "Tamamlanan, iptal edilen ve ertelenen geçmiş kayıtları inceleyin."}
-          </p>
-        </div>
+      <PageHeader
+        title={apptPlural}
+        description={
+          activeTab === "calendar"
+            ? "Günlük, haftalık ve aylık programı yönetin. Boş saate tıklayarak hızlıca kayıt ekleyin."
+            : activeTab === "today"
+              ? "Günlük WhatsApp teyit mesajlarını gönderin ve müşteri onaylarını tek ekrandan yönetin."
+              : activeTab === "pending"
+                ? "Web sitesinden ve panelden gelen tüm onay bekleyen talepler."
+                : "Tamamlanan, iptal edilen ve ertelenen geçmiş kayıtları inceleyin."
+        }
+        actions={
+          <>
+            {activeTab === "calendar" ? (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={calendarView}
+                onValueChange={switchView}
+                aria-label="Takvim görünümü"
+              >
+                <ToggleGroupItem value="day" className="h-9 gap-1.5 px-3">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Gün
+                </ToggleGroupItem>
+                <ToggleGroupItem value="week" className="h-9 px-3">
+                  Hafta
+                </ToggleGroupItem>
+                <ToggleGroupItem value="month" className="h-9 px-3">
+                  Ay
+                </ToggleGroupItem>
+              </ToggleGroup>
+            ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {activeTab === "calendar" ? (
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              value={calendarView}
-              onValueChange={switchView}
-              aria-label="Takvim görünümü"
-            >
-              <ToggleGroupItem value="day" className="min-h-9 gap-1.5 px-3">
-                <CalendarDays className="h-3.5 w-3.5" />
-                Gün
-              </ToggleGroupItem>
-              <ToggleGroupItem value="week" className="min-h-9 px-3">
-                Hafta
-              </ToggleGroupItem>
-              <ToggleGroupItem value="month" className="min-h-9 px-3">
-                Ay
-              </ToggleGroupItem>
-            </ToggleGroup>
-          ) : null}
+            {permissions.canCreate ? (
+              <Button
+                type="button"
+                size="sm"
+                className="h-9 gap-1.5"
+                onClick={handleOpenNew}
+              >
+                <Plus className="h-4 w-4" />
+                Yeni {tenant.appointmentLabel}
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
-          {permissions.canCreate ? (
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-9 gap-1.5"
-              onClick={handleOpenNew}
-            >
-              <Plus className="h-4 w-4" />
-              Yeni {tenant.appointmentLabel}
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Main Section Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => switchTab(tab.id)}
-              className={cn(
-                "flex min-h-10 shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                  : "border-border bg-card text-foreground hover:bg-muted"
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-              {tab.badge ? (
-                <Badge
-                  variant={active ? "secondary" : "default"}
-                  className="h-5 min-w-5 px-1.5 text-[10px] tabular-nums"
-                >
-                  {tab.badge > 99 ? "99+" : tab.badge}
-                </Badge>
-              ) : null}
-            </button>
-          );
-        })}
+      <div className="overflow-x-auto pb-0.5">
+        <SegmentedControl
+          options={tabs}
+          value={activeTab}
+          onChange={switchTab}
+          ariaLabel="Randevu çalışma alanı sekmeleri"
+        />
       </div>
 
       {/* Active View */}
