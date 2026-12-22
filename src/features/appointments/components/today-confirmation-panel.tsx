@@ -74,6 +74,7 @@ import {
 } from "@/lib/whatsapp/templates";
 import { dispatchPendingCount } from "@/features/appointments/lib/pending-count";
 import { APPOINTMENT_SOURCE_LABELS } from "@/features/appointments/status-config";
+import { formatDateTimeTR } from "@/lib/santral/scenario";
 import type {
   AppointmentGroupListItem,
   AppointmentPermissionsContext,
@@ -259,7 +260,7 @@ export function TodayConfirmationPanel({
 
   return (
     <div className="space-y-4">
-      {/* Phase 2 Call Module Banner (only when licensed) */}
+      {/* Active Santral Automatic Call Module Banner (only when licensed) */}
       {tenant.callModuleEnabled ? (
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/35 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -269,24 +270,29 @@ export function TodayConfirmationPanel({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-foreground">
-                  Otomatik Santral / NetGSM Arama Modülü
+                  Otomatik Arama Modülü Aktif
                 </p>
-                <StatusBadge tone="info" dot={false}>
-                  Faz 2 Hazır
+                <StatusBadge tone="success" dot={false}>
+                  Santral Bağlı
                 </StatusBadge>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                İşletmenizin otomatik sesli teyit lisansı tanımlı. Şu an Faz 1 kapsamında
-                manuel WhatsApp teyit akışı devrede; santral ayarlarını yapılandırabilirsiniz.
+                Randevularınız seçili arama senaryosuna göre otomatik aranır. İsterseniz
+                aşağıdaki listeden manuel WhatsApp teyit de gönderebilirsiniz.
               </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" asChild className="shrink-0">
-            <Link href="/settings?tab=calls">
-              <Settings2 className="mr-1.5 h-3.5 w-3.5" />
-              Arama Ayarları
-            </Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/calls">Aramalar</Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings?tab=scenarios">
+                <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+                Senaryolar
+              </Link>
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -468,8 +474,34 @@ export function TodayConfirmationPanel({
                         </span>
                       </div>
 
-                      {/* DB-persisted WhatsApp Tracking Chip */}
+                      {/* DB-persisted WhatsApp & Santral Call Tracking Chip */}
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        {tenant.callModuleEnabled && group.callJob ? (
+                          <StatusBadge
+                            tone={
+                              group.callJob.status === "error"
+                                ? "danger"
+                                : group.callJob.result === "confirm"
+                                  ? "success"
+                                  : group.callJob.result === "cancel"
+                                    ? "danger"
+                                    : group.callJob.status === "pending"
+                                      ? "info"
+                                      : "warning"
+                            }
+                            dot={false}
+                            className="gap-1"
+                          >
+                            <PhoneCall className="h-3 w-3" />
+                            {group.callJob.status === "pending"
+                              ? `Aranacak: ${formatDateTimeTR(group.callJob.scheduledAt)}`
+                              : group.callJob.status === "sent"
+                                ? "Santralde sırada"
+                                : group.callJob.status === "error"
+                                  ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
+                                  : (group.callJob.resultText ?? "Arama bitti")}
+                          </StatusBadge>
+                        ) : null}
                         {group.whatsappSentCount > 0 ? (
                           <StatusBadge tone="success" dot={false} className="gap-1">
                             <Check className="h-3 w-3" />

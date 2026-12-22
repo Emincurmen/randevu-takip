@@ -26,12 +26,14 @@ import { StatusBadge, type StatusTone } from "@/components/ui-kit/status-badge";
 import { CustomerFormDialog } from "@/features/customers/customer-form-dialog";
 import { cn, formatCurrency, getInitials } from "@/lib/utils";
 import { DashboardTrendChart } from "./dashboard-trend-chart";
+import { DashboardCallSummary } from "./dashboard-call-summary";
 import type { DashboardData } from "./types";
 
 interface DashboardViewProps {
   data: DashboardData;
   customerLabel: string;
   specialistLabel: string;
+  callModuleEnabled?: boolean;
 }
 
 const STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
@@ -43,6 +45,7 @@ export function DashboardView({
   data,
   customerLabel,
   specialistLabel,
+  callModuleEnabled = false,
 }: DashboardViewProps) {
   const router = useRouter();
   const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
@@ -160,6 +163,8 @@ export function DashboardView({
           href={data.canViewCustomers ? "/customers" : undefined}
         />
       </div>
+
+      {callModuleEnabled ? <DashboardCallSummary /> : null}
 
       {/* Main Analytics + Live Feed */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

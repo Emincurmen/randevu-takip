@@ -19,6 +19,17 @@ import {
   getAppointmentGroupsForDate,
   getCalendarAppointments,
 } from "@/features/appointments/lib/queries";
+import {
+  callingHours,
+  getFirmScenarioOptions,
+  getFirmScenarios,
+  getLatestCallJobsForGroups,
+} from "@/lib/santral/appointment-calls";
+import {
+  windowCapacity,
+  type ScenarioOptionItem,
+} from "@/lib/santral/scenario";
+import { isSantralConfigured, santral } from "@/lib/santral/client";
 import { AppointmentsWorkspace } from "@/features/appointments/components/appointments-workspace";
 import type {
   AppointmentPermissionsContext,
@@ -201,6 +212,80 @@ export default async function AppointmentsPage({
   ]);
 
   const activeStaffIds = new Set(staffRows.map((s) => s.id));
+
+  let callScenarios: ScenarioOptionItem[] = [];
+  let dayCapacityWarning: {
+    day: string;
+    count: number;
+    capacity: number;
+    windowLabel: string;
+  } | null = null;
+  if (tenantCtx.callModuleEnabled) {
+    callScenarios = await getFirmScenarioOptions(user.tenantId).catch(() => []);
+    const allGroupIds = [
+      ...new Set([
+        ...calendarAppointments.map((a) => a.groupId),
+        ...todayGroups.map((g) => g.groupId),
+      ]),
+    ];
+    if (allGroupIds.length > 0) {
+      const jobsMap = await getLatestCallJobsForGroups(
+        user.tenantId,
+        allGroupIds
+      ).catch(() => new Map());
+      for (const a of calendarAppointments) {
+        a.callJob = jobsMap.get(a.groupId) ?? null;
+      }
+      for (const g of todayGroups) {
+        g.callJob = jobsMap.get(g.groupId) ?? null;
+      }
+    }
+
+    if (activeTab === "calendar" && calendarView === "day") {
+      try {
+        const scenarios = await getFirmScenarios(user.tenantId);
+        const defaultSc = scenarios.find((s) => s.isDefault) ?? scenarios[0];
+        if (
+          defaultSc &&
+          (defaultSc.timing.mode === "days_before" ||
+            defaultSc.timing.mode === "same_day")
+        ) {
+          const pendingGroupsForDay = new Set(
+            calendarAppointments
+              .filter((a) => a.date === dateIso && a.status === "PENDING")
+              .map((a) => a.groupId)
+          ).size;
+          if (pendingGroupsForDay > 0) {
+            const hours = await callingHours(user.tenantId);
+            let intervalSeconds = 300;
+            if (isSantralConfigured()) {
+              try {
+                const sub = await santral(user.tenantId).get();
+                intervalSeconds = sub.settings.call_interval_seconds;
+              } catch {
+                // fallback 300s
+              }
+            }
+            const cap = windowCapacity(
+              defaultSc.timing.window,
+              hours,
+              intervalSeconds
+            );
+            if (pendingGroupsForDay > cap) {
+              dayCapacityWarning = {
+                day: dateIso,
+                count: pendingGroupsForDay,
+                capacity: cap,
+                windowLabel: `${defaultSc.timing.window.start}–${defaultSc.timing.window.end}`,
+              };
+            }
+          }
+        }
+      } catch {
+        // non-fatal
+      }
+    }
+  }
   const staffOptions = staffRows.map((u) => ({ id: u.id, label: u.fullName }));
   const serviceOptions = serviceRows.map((s) => ({
     id: s.id,
@@ -239,6 +324,8 @@ export default async function AppointmentsPage({
       permissions={permissions}
       tenant={tenantCtx}
       autoOpenNew={autoOpenNew}
+      callScenarios={callScenarios}
+      dayCapacityWarning={dayCapacityWarning}
     />
   );
 }

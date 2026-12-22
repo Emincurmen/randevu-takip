@@ -121,42 +121,6 @@ export const whatsappSettingsSchema = z.object({
 
 export type WhatsappSettingsInput = z.infer<typeof whatsappSettingsSchema>;
 
-export const callIntegrationSchema = z.object({
-  isEnabled: z.boolean(),
-  provider: z.enum(["NETGSM_SANTRAL", "CUSTOM_SIP", "MOCK"]),
-  netgsmNumber: z.string().trim().max(32).default(""),
-  pbxBaseUrl: z
-    .string()
-    .trim()
-    .max(300)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        try {
-          const u = new URL(val);
-          return u.protocol === "https:" || u.protocol === "http:";
-        } catch {
-          return false;
-        }
-      },
-      { message: "Geçerli bir API adresi giriniz (https://...)." }
-    )
-    .default(""),
-  pbxApiKey: z.string().trim().max(300).default(""),
-  scheduleMode: z.enum(["FIXED_DAILY_TIME", "HOURS_BEFORE_APPOINTMENT"]),
-  dailyCallTime: z.string().refine(isValidTimeKey, "Geçerli bir saat giriniz (SS:dd)."),
-  hoursBeforeAppointment: z.number().int().min(1, "En az 1 saat olmalıdır.").max(72, "En fazla 72 saat olabilir."),
-  dispatchMode: z.enum(["BATCH_ALL", "PACED_PER_MINUTE"]),
-  callsPerMinute: z.number().int().min(1, "En az 1 arama/dk olmalıdır.").max(60, "En fazla 60 arama/dk olabilir."),
-  maxRetryCount: z.number().int().min(0, "Negatif olamaz.").max(10, "En fazla 10 deneme olabilir."),
-  retryIntervalMinutes: z.number().int().min(1, "En az 1 dk olmalıdır.").max(240, "En fazla 240 dk olabilir."),
-  ivrPromptScript: z.string().max(2000, "IVR metni en fazla 2000 karakter olabilir.").default(""),
-  dtmfConfirmKey: z.string().trim().regex(/^[0-9*#]$/, "Tek tuş giriniz (0-9, *, #)."),
-  dtmfCancelKey: z.string().trim().regex(/^[0-9*#]$/, "Tek tuş giriniz (0-9, *, #)."),
-});
-
-export type CallIntegrationInput = z.infer<typeof callIntegrationSchema>;
-
 export const bookingSettingsSchema = z.object({
   bookingSiteUrl: z
     .string()

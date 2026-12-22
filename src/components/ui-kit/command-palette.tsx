@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   BellRing,
+  BookUser,
   Building2,
   Calendar,
   CalendarPlus,
@@ -17,6 +18,9 @@ import {
   Monitor,
   Moon,
   Palette,
+  PhoneCall,
+  PhoneMissed,
+  PieChart,
   Receipt,
   ScrollText,
   Search,
@@ -58,6 +62,10 @@ const TENANT_ICON_MAP: Record<
   logs: ScrollText,
   settings: Settings,
   database: Database,
+  "phone-call": PhoneCall,
+  "phone-missed": PhoneMissed,
+  "pie-chart": PieChart,
+  "book-user": BookUser,
 };
 
 const ADMIN_ROUTES = [

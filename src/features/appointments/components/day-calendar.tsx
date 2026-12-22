@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -34,6 +35,12 @@ interface DayCalendarProps {
   permissions: AppointmentPermissionsContext;
   tenant: AppointmentTenantContext;
   slotMinutes?: number;
+  capacityWarning?: {
+    day: string;
+    count: number;
+    capacity: number;
+    windowLabel: string;
+  } | null;
   onEmptySlotClick?: (prefill: {
     date: string;
     startTime: string;
@@ -49,6 +56,7 @@ export function DayCalendar({
   permissions,
   tenant,
   slotMinutes = 30,
+  capacityWarning = null,
   onEmptySlotClick,
 }: DayCalendarProps) {
   const router = useRouter();
@@ -222,6 +230,27 @@ export function DayCalendar({
       ) : null}
 
       {/* Calendar Surface */}
+      {capacityWarning ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              <strong>{capacityWarning.day}</strong> tarihinde{" "}
+              <strong>{capacityWarning.count}</strong> randevu var,{" "}
+              {capacityWarning.windowLabel} arasında en çok{" "}
+              <strong>{capacityWarning.capacity}</strong> kişi aranabilir. Aralığı
+              uzatın ya da arama hızını artırın.
+            </span>
+          </div>
+          <Link
+            href="/settings?tab=scenarios"
+            className="font-medium underline underline-offset-2"
+          >
+            Senaryoyu düzenle
+          </Link>
+        </div>
+      ) : null}
+
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xs dark:shadow-none">
         {staffColumns.length === 0 ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">

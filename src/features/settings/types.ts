@@ -1,9 +1,4 @@
-import type {
-  BusinessType,
-  CallDispatchMode,
-  CallProvider,
-  CallScheduleMode,
-} from "@prisma/client";
+import type { BusinessType } from "@prisma/client";
 import type { TenantTerminology } from "@/lib/terminology";
 import type { WorkingHours } from "@/lib/scheduling/working-hours";
 import type { ThemeConfig } from "@/lib/theme";
@@ -33,25 +28,6 @@ export interface SettingsEngineData {
   whatsappDefaultTemplateId: string;
   whatsappCustomTemplate: string;
   themeConfig: ThemeConfig;
-}
-
-export interface CallIntegrationData {
-  isEnabled: boolean;
-  provider: CallProvider;
-  netgsmNumber: string;
-  pbxBaseUrl: string;
-  hasApiKey: boolean;
-  pbxWebhookSecret: string;
-  scheduleMode: CallScheduleMode;
-  dailyCallTime: string;
-  hoursBeforeAppointment: number;
-  dispatchMode: CallDispatchMode;
-  callsPerMinute: number;
-  maxRetryCount: number;
-  retryIntervalMinutes: number;
-  ivrPromptScript: string;
-  dtmfConfirmKey: string;
-  dtmfCancelKey: string;
 }
 
 export interface SettingsLicenses {

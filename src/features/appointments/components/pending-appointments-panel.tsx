@@ -38,6 +38,7 @@ import {
 } from "@/lib/whatsapp/templates";
 import { dispatchPendingCount } from "@/features/appointments/lib/pending-count";
 import { APPOINTMENT_SOURCE_LABELS } from "@/features/appointments/status-config";
+import { formatDateTimeTR } from "@/lib/santral/scenario";
 import type {
   AppointmentGroupListItem,
   AppointmentPermissionsContext,
@@ -288,6 +289,17 @@ export function PendingAppointmentsPanel({
                           className="border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-300"
                         >
                           WA {group.whatsappSentCount}x
+                        </Badge>
+                      ) : null}
+                      {tenant.callModuleEnabled && group.callJob ? (
+                        <Badge variant="outline" className="text-[10px]">
+                          {group.callJob.status === "pending"
+                            ? `Aranacak: ${formatDateTimeTR(group.callJob.scheduledAt)}`
+                            : group.callJob.status === "sent"
+                              ? "Santralde sırada"
+                              : group.callJob.status === "error"
+                                ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
+                                : (group.callJob.resultText ?? "Arama bitti")}
                         </Badge>
                       ) : null}
                     </div>

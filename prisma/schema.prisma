@@ -45,22 +45,6 @@ enum InvoiceStatus {
   REFUNDED
 }
 
-enum CallProvider {
-  NETGSM_SANTRAL
-  CUSTOM_SIP
-  MOCK
-}
-
-enum CallScheduleMode {
-  FIXED_DAILY_TIME
-  HOURS_BEFORE_APPOINTMENT
-}
-
-enum CallDispatchMode {
-  BATCH_ALL
-  PACED_PER_MINUTE
-}
-
 enum UserRole {
   ADMIN
   MANAGER
@@ -122,17 +106,6 @@ enum ConfirmationMethod {
   PBX_DTMF
 }
 
-enum CallQueueStatus {
-  PENDING
-  QUEUED
-  CALLING
-  CONFIRMED_DTMF
-  DECLINED_DTMF
-  NO_ANSWER
-  FAILED
-  SKIPPED_MANUAL
-}
-
 enum PaymentMethod {
   CASH
   CARD
@@ -145,6 +118,7 @@ enum NotificationType {
   NEW_BOOKING
   APPOINTMENT_CANCELLED
   SUBSCRIPTION_WARNING
+  LINE_DISCONNECTED
 }
 
 enum NotificationStatus {
@@ -203,7 +177,6 @@ model Tenant {
   subscription          TenantSubscription?
   invoices              SubscriptionInvoice[]
   settings              TenantSettings?
-  callIntegration       TenantCallIntegration?
   users                 User[]
   services              Service[]
   serviceSpecialists    ServiceSpecialist[]
@@ -211,7 +184,6 @@ model Tenant {
   customerNotes         CustomerNote[]
   appointmentGroups     AppointmentGroup[]
   appointments          Appointment[]
-  callQueueItems        AppointmentCallQueue[]
   transactions          Transaction[]
   transactionStaffShare TransactionStaffShare[]
   notifications         Notification[]
@@ -271,7 +243,7 @@ model SubscriptionInvoice {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Tenant Settings & 6. PBX Call Integration
+// 5. Tenant Settings
 // ---------------------------------------------------------------------------
 
 model TenantSettings {
@@ -288,30 +260,6 @@ model TenantSettings {
   themeConfig                 Json
   updatedById                 String?
   updatedAt                   DateTime @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-}
-
-model TenantCallIntegration {
-  id                     String           @id @default(cuid())
-  tenantId               String           @unique
-  isEnabled              Boolean          @default(false)
-  provider               CallProvider     @default(MOCK)
-  netgsmNumber           String           @default("")
-  pbxBaseUrl             String           @default("")
-  pbxApiKey              String           @default("")
-  pbxWebhookSecret       String           @default("")
-  scheduleMode           CallScheduleMode @default(FIXED_DAILY_TIME)
-  dailyCallTime          String           @default("18:00")
-  hoursBeforeAppointment Int              @default(4)
-  dispatchMode           CallDispatchMode @default(BATCH_ALL)
-  callsPerMinute         Int              @default(1)
-  maxRetryCount          Int              @default(2)
-  retryIntervalMinutes   Int              @default(15)
-  ivrPromptScript        String           @default("")
-  dtmfConfirmKey         String           @default("1")
-  dtmfCancelKey          String           @default("2")
-  updatedAt              DateTime         @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
@@ -411,6 +359,7 @@ model Customer {
   birthDate               DateTime?
   gender                  Gender                  @default(UNSPECIFIED)
   isArchived              Boolean                 @default(false)
+  noCalls                 Boolean                 @default(false) @map("no_calls")
   tags                    String[]                @default([])
   communicationPreference CommunicationPreference @default(WHATSAPP)
   preferredTimeOfDay      PreferredTimeOfDay      @default(ANY)
@@ -471,15 +420,16 @@ model AppointmentGroup {
   source                 AppointmentSource @default(CRM)
   notes                  String            @default("")
   rescheduledFromGroupId String?
+  callScenarioId         BigInt?           @map("call_scenario_id")
   createdById            String?
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
-  tenant         Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customer       Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  appointments   Appointment[]
-  callQueueItems AppointmentCallQueue[]
-  transaction    Transaction?
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  callScenario CallScenario? @relation(fields: [callScenarioId], references: [id], onDelete: SetNull)
+  appointments Appointment[]
+  transaction  Transaction?
 
   @@index([tenantId, date])
   @@index([tenantId, customerId])
@@ -527,29 +477,62 @@ model Appointment {
 }
 
 // ---------------------------------------------------------------------------
-// 12. Appointment Call Queue (Phase 2 PBX Ready)
+// 12. Santral API Integration (Exact Section 5 Schema)
 // ---------------------------------------------------------------------------
 
-model AppointmentCallQueue {
-  id               String          @id @default(cuid())
-  tenantId         String
-  groupId          String
-  customerPhone    String
-  scheduledAt      DateTime
-  status           CallQueueStatus @default(PENDING)
-  attemptCount     Int             @default(0)
-  lastDtmfDigit    String?
-  externalCallId   String?
-  lastError        String?
-  excludedByUserId String?
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+model CallJob {
+  id            BigInt    @id @default(autoincrement())
+  firmId        String    @map("firm_id")
+  refType       String    @map("ref_type")
+  refId         String    @map("ref_id")
+  externalId    String    @map("external_id")
+  payload       Json
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  status        String    @default("pending")
+  callId        String?   @map("call_id")
+  callStatus    String?   @map("call_status")
+  outcome       String?
+  pressedKey    String?   @map("pressed_key")
+  callUpdatedAt DateTime? @map("call_updated_at") @db.Timestamptz(6)
+  sendAt        DateTime  @default(now()) @map("send_at") @db.Timestamptz(6)
+  result        String?
+  resultText    String?   @map("result_text")
+  handledAt     DateTime? @map("handled_at") @db.Timestamptz(6)
+  errorCode     String?   @map("error_code")
+  errorMessage  String?   @map("error_message")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  group  AppointmentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  @@unique([firmId, externalId])
+  @@index([firmId, refType, refId], map: "call_jobs_ref")
+  @@map("call_jobs")
+}
 
-  @@index([tenantId, status, scheduledAt])
-  @@index([groupId])
+model SantralEventLog {
+  eventId    String   @id @map("event_id")
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@map("santral_events")
+}
+
+model SantralState {
+  id          Int     @id @default(1)
+  lastEventId String? @map("last_event_id")
+
+  @@map("santral_state")
+}
+
+model CallScenario {
+  id        BigInt   @id @default(autoincrement())
+  firmId    String   @map("firm_id")
+  name      String
+  isDefault Boolean  @default(false) @map("is_default")
+  body      Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  appointmentGroups AppointmentGroup[]
+
+  @@index([firmId])
+  @@map("call_scenarios")
 }
 
 // ---------------------------------------------------------------------------

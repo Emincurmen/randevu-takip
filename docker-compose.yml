@@ -42,6 +42,9 @@ services:
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
       APP_URL: ${APP_URL:-http://localhost:3000}
+      SANTRAL_API_URL: ${SANTRAL_API_URL:-}
+      SANTRAL_API_KEY: ${SANTRAL_API_KEY:-}
+      SANTRAL_WEBHOOK_SECRET: ${SANTRAL_WEBHOOK_SECRET:-}
     healthcheck:
       test:
         [

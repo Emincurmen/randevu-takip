@@ -142,14 +142,6 @@ async function main() {
     },
   });
 
-  await prisma.tenantCallIntegration.create({
-    data: {
-      tenantId: tenant.id,
-      isEnabled: false,
-      provider: "MOCK",
-    },
-  });
-
   const demoPasswordHash = await bcrypt.hash("Demo123!", 12);
 
   const adminUser = await prisma.user.create({

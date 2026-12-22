@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   BellRing,
+  BookUser,
   Calendar,
   CalendarCheck,
   ChevronsUpDown,
@@ -14,6 +15,9 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  PhoneCall,
+  PhoneMissed,
+  PieChart,
   ScrollText,
   Settings,
   Sparkles,
@@ -64,6 +68,10 @@ const ICON_MAP: Record<NavIconKey, React.ComponentType<{ className?: string }>> 
   logs: ScrollText,
   settings: Settings,
   database: Database,
+  "phone-call": PhoneCall,
+  "phone-missed": PhoneMissed,
+  "pie-chart": PieChart,
+  "book-user": BookUser,
 };
 
 interface AppSidebarProps {
@@ -71,6 +79,7 @@ interface AppSidebarProps {
   businessLabel: string;
   navGroups: NavGroup[];
   initialPendingCount: number;
+  initialPendingCallbacksCount?: number;
   user: {
     fullName: string;
     email: string;
@@ -81,9 +90,11 @@ interface AppSidebarProps {
 function SidebarNavContent({
   navGroups,
   pendingCount,
+  pendingCallbacksCount,
 }: {
   navGroups: NavGroup[];
   pendingCount: number;
+  pendingCallbacksCount: number;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -101,6 +112,9 @@ function SidebarNavContent({
     }
     if (targetPath === "/appointments") {
       return pathname === "/appointments" && !currentTab;
+    }
+    if (targetPath === "/calls") {
+      return pathname === "/calls";
     }
     return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   };
@@ -139,6 +153,11 @@ function SidebarNavContent({
                         {pendingCount > 99 ? "99+" : pendingCount}
                       </SidebarMenuBadge>
                     ) : null}
+                    {item.badgeKey === "pendingCallbacks" && pendingCallbacksCount > 0 ? (
+                      <SidebarMenuBadge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
+                        {pendingCallbacksCount > 99 ? "99+" : pendingCallbacksCount}
+                      </SidebarMenuBadge>
+                    ) : null}
                   </SidebarMenuItem>
                 );
               })}
@@ -155,10 +174,14 @@ export function AppSidebar({
   businessLabel,
   navGroups,
   initialPendingCount,
+  initialPendingCallbacksCount = 0,
   user,
 }: AppSidebarProps) {
   const router = useRouter();
   const [pendingCount, setPendingCount] = React.useState(initialPendingCount);
+  const [pendingCallbacksCount, setPendingCallbacksCount] = React.useState(
+    initialPendingCallbacksCount
+  );
 
   React.useEffect(() => {
     const handler = (event: Event) => {
@@ -167,8 +190,18 @@ export function AppSidebar({
         setPendingCount(custom.detail);
       }
     };
+    const cbHandler = (event: Event) => {
+      const custom = event as CustomEvent<number>;
+      if (typeof custom.detail === "number") {
+        setPendingCallbacksCount(custom.detail);
+      }
+    };
     window.addEventListener("rt:pending-count", handler);
-    return () => window.removeEventListener("rt:pending-count", handler);
+    window.addEventListener("rt:callbacks-count", cbHandler);
+    return () => {
+      window.removeEventListener("rt:pending-count", handler);
+      window.removeEventListener("rt:callbacks-count", cbHandler);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -205,7 +238,11 @@ export function AppSidebar({
 
       <SidebarContent>
         <React.Suspense fallback={null}>
-          <SidebarNavContent navGroups={navGroups} pendingCount={pendingCount} />
+          <SidebarNavContent
+            navGroups={navGroups}
+            pendingCount={pendingCount}
+            pendingCallbacksCount={pendingCallbacksCount}
+          />
         </React.Suspense>
       </SidebarContent>
 

@@ -54,6 +54,12 @@ export const createAppointmentSchema = z.object({
   date: dateKeySchema,
   startTime: timeKeySchema,
   notes: z.string().trim().max(500, "Not en fazla 500 karakter olabilir.").optional(),
+  callScenarioId: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, "Geçersiz senaryo kimliği.")
+    .nullable()
+    .optional(),
 });
 
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
@@ -87,6 +93,12 @@ export const newCustomerAppointmentSchema = z.object({
   date: dateKeySchema,
   startTime: timeKeySchema,
   notes: z.string().trim().max(500, "Not en fazla 500 karakter olabilir.").optional(),
+  callScenarioId: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, "Geçersiz senaryo kimliği.")
+    .nullable()
+    .optional(),
 });
 
 export type NewCustomerAppointmentInput = z.infer<typeof newCustomerAppointmentSchema>;
@@ -152,27 +164,3 @@ export const publicBookingSchema = z.object({
 });
 
 export type PublicBookingInput = z.infer<typeof publicBookingSchema>;
-
-export const callQueueStatusEnum = z.enum([
-  "PENDING",
-  "QUEUED",
-  "CALLING",
-  "CONFIRMED_DTMF",
-  "DECLINED_DTMF",
-  "NO_ANSWER",
-  "FAILED",
-  "SKIPPED_MANUAL",
-]);
-
-export const pbxWebhookSchema = z.object({
-  tenantSlug: z.string().trim().max(120).optional(),
-  externalCallId: z.string().trim().min(1, "externalCallId zorunludur.").max(200),
-  queueId: z.string().trim().max(120).optional(),
-  groupId: z.string().trim().max(120).optional(),
-  status: callQueueStatusEnum,
-  dtmfDigit: z.string().trim().max(8).optional(),
-  errorMessage: z.string().trim().max(500).optional(),
-  timestamp: z.string().trim().min(1).max(64),
-});
-
-export type PbxWebhookInput = z.infer<typeof pbxWebhookSchema>;

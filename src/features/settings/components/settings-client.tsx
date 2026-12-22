@@ -8,7 +8,10 @@ import {
   Globe,
   MessageSquare,
   Palette,
+  Phone,
   PhoneCall,
+  Settings2,
+  Workflow,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui-kit/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,9 +20,11 @@ import { HoursEngineTab } from "./hours-engine-tab";
 import { ThemeStudioTab } from "./theme-studio-tab";
 import { WhatsappTab } from "./whatsapp-tab";
 import { CallsTab } from "./calls-tab";
+import { PhoneLineTab } from "./phone-line-tab";
+import { ScenariosTab } from "./scenarios-tab";
+import { CallSettingsTab } from "./call-settings-tab";
 import { BookingTab } from "./booking-tab";
 import type {
-  CallIntegrationData,
   SettingsEngineData,
   SettingsLicenses,
   SettingsTenantData,
@@ -31,6 +36,9 @@ type SettingsTabKey =
   | "theme"
   | "whatsapp"
   | "calls"
+  | "phone"
+  | "scenarios"
+  | "call-settings"
   | "booking";
 
 interface SettingsClientProps {
@@ -38,7 +46,6 @@ interface SettingsClientProps {
   hasUserThemeOverride: boolean;
   tenant: SettingsTenantData | null;
   settings: SettingsEngineData | null;
-  callIntegration: CallIntegrationData | null;
   licenses: SettingsLicenses;
   fallbackTenantName: string;
 }
@@ -49,6 +56,9 @@ const VALID_TABS = new Set<SettingsTabKey>([
   "theme",
   "whatsapp",
   "calls",
+  "phone",
+  "scenarios",
+  "call-settings",
   "booking",
 ]);
 
@@ -57,7 +67,6 @@ export function SettingsClient({
   hasUserThemeOverride,
   tenant,
   settings,
-  callIntegration,
   licenses,
   fallbackTenantName,
 }: SettingsClientProps) {
@@ -121,10 +130,27 @@ export function SettingsClient({
                   <MessageSquare className="h-4 w-4" />
                   WhatsApp Şablonları
                 </TabsTrigger>
-                <TabsTrigger value="calls" className="min-h-9 gap-2 px-3">
-                  <PhoneCall className="h-4 w-4" />
-                  Santral / NetGSM
-                </TabsTrigger>
+                {licenses.callModuleEnabled ? (
+                  <>
+                    <TabsTrigger value="phone" className="min-h-9 gap-2 px-3">
+                      <Phone className="h-4 w-4" />
+                      Telefon Numarası
+                    </TabsTrigger>
+                    <TabsTrigger value="scenarios" className="min-h-9 gap-2 px-3">
+                      <Workflow className="h-4 w-4" />
+                      Arama Senaryoları
+                    </TabsTrigger>
+                    <TabsTrigger value="call-settings" className="min-h-9 gap-2 px-3">
+                      <Settings2 className="h-4 w-4" />
+                      Arama Ayarları
+                    </TabsTrigger>
+                  </>
+                ) : (
+                  <TabsTrigger value="calls" className="min-h-9 gap-2 px-3">
+                    <PhoneCall className="h-4 w-4" />
+                    Otomatik Arama
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="booking" className="min-h-9 gap-2 px-3">
                   <Globe className="h-4 w-4" />
                   Online Randevu API
@@ -162,13 +188,23 @@ export function SettingsClient({
           </TabsContent>
         ) : null}
 
+        {canManageSettings && tenant && licenses.callModuleEnabled ? (
+          <>
+            <TabsContent value="phone">
+              <PhoneLineTab />
+            </TabsContent>
+            <TabsContent value="scenarios">
+              <ScenariosTab />
+            </TabsContent>
+            <TabsContent value="call-settings">
+              <CallSettingsTab />
+            </TabsContent>
+          </>
+        ) : null}
+
         {canManageSettings && tenant ? (
           <TabsContent value="calls">
-            <CallsTab
-              tenantSlug={tenant.slug}
-              callModuleEnabled={licenses.callModuleEnabled}
-              initialData={callIntegration}
-            />
+            <CallsTab callModuleEnabled={licenses.callModuleEnabled} />
           </TabsContent>
         ) : null}
 

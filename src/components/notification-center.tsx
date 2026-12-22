@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Info,
   Loader2,
+  PhoneOff,
   UserX,
   XCircle,
 } from "lucide-react";
@@ -29,7 +30,8 @@ export interface NotificationItem {
     | "AUTO_COMPLETED"
     | "NEW_BOOKING"
     | "APPOINTMENT_CANCELLED"
-    | "SUBSCRIPTION_WARNING";
+    | "SUBSCRIPTION_WARNING"
+    | "LINE_DISCONNECTED";
   groupId: string | null;
   title: string;
   message: string;
@@ -284,6 +286,8 @@ export function NotificationCenter({
                       >
                         {item.type === "AUTO_COMPLETED" ? (
                           <CalendarCheck2 className="h-3.5 w-3.5" />
+                        ) : item.type === "LINE_DISCONNECTED" ? (
+                          <PhoneOff className="h-3.5 w-3.5 text-destructive" />
                         ) : (
                           <Info className="h-3.5 w-3.5" />
                         )}

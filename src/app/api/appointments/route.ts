@@ -6,6 +6,7 @@ import { buildPaginationMeta, parsePaginationParams } from "@/lib/pagination";
 import { hasPermission } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { isValidDateKey } from "@/lib/scheduling/working-hours";
+import { getLatestCallJobsForGroups } from "@/lib/santral/appointment-calls";
 import { mapAppointmentGroup } from "@/features/appointments/lib/queries";
 
 const ALLOWED_STATUSES: AppointmentStatus[] = [
@@ -148,6 +149,16 @@ export async function GET(request: Request) {
     const items = groups
       .map((g) => mapAppointmentGroup(g, canViewPhone))
       .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    if (user.tenant?.callModuleEnabled && items.length > 0) {
+      const jobsMap = await getLatestCallJobsForGroups(
+        user.tenantId,
+        items.map((i) => i.groupId)
+      ).catch(() => new Map());
+      for (const item of items) {
+        item.callJob = jobsMap.get(item.groupId) ?? null;
+      }
+    }
 
     // Secondary stable sort inside page when viewing today/pending by startTime
     if ((tab === "today" || tab === "pending") && !pagination.sortBy) {

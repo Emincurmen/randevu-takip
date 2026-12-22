@@ -3,6 +3,7 @@ import { requireTenantUser } from "@/lib/auth/guards";
 import { getNavGroups } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { getTodayDateKey } from "@/lib/scheduling/working-hours";
+import { countPendingCallbacks } from "@/lib/santral/appointment-calls";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { HeaderBar } from "@/components/header-bar";
@@ -23,7 +24,7 @@ export default async function DashboardLayout({
 
   const todayKey = getTodayDateKey(tenant.timezone);
 
-  const [pendingCount, notifications, unreadCount] = await Promise.all([
+  const [pendingCount, notifications, unreadCount, pendingCallbacksCount] = await Promise.all([
     db.appointmentGroup.count({
       where: {
         tenantId: tenant.id,
@@ -46,6 +47,9 @@ export default async function DashboardLayout({
     db.notification.count({
       where: { tenantId: tenant.id, status: "UNREAD" },
     }),
+    tenant.callModuleEnabled
+      ? countPendingCallbacks(tenant.id).catch(() => 0)
+      : Promise.resolve(0),
   ]);
 
   const initialNotifications: NotificationItem[] = notifications.map((n) => ({
@@ -76,6 +80,7 @@ export default async function DashboardLayout({
           businessLabel={tenant.terminology.businessLabel}
           navGroups={navGroups}
           initialPendingCount={pendingCount}
+          initialPendingCallbacksCount={pendingCallbacksCount}
           user={{
             fullName: user.fullName,
             email: user.email,

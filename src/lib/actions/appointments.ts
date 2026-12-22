@@ -37,6 +37,10 @@ import {
   parseServicesSnapshot,
 } from "@/features/appointments/lib/queries";
 import { summarizeServiceNames } from "@/lib/utils";
+import {
+  scheduleAppointmentGroupById,
+  type ScheduleResult,
+} from "@/lib/santral/appointment-calls";
 
 interface ActionResult {
   ok: boolean;
@@ -45,6 +49,7 @@ interface ActionResult {
   pendingCount?: number;
   whatsappSentCount?: number;
   whatsappSentAt?: string;
+  callSchedule?: ScheduleResult | null;
 }
 
 async function getTenantUserForAction() {
@@ -91,7 +96,7 @@ export async function createAppointment(
     };
   }
 
-  const { customerId, steps, date, startTime, notes } = parsed.data;
+  const { customerId, steps, date, startTime, notes, callScenarioId } = parsed.data;
 
   // Enforce own-staff scoping if user cannot view all calendars
   if (!hasPermission(user, "appointments_view_all")) {
@@ -139,6 +144,19 @@ export async function createAppointment(
         return { ok: false as const, error: reserved.error };
       }
 
+      if (callScenarioId && user.tenant.callModuleEnabled) {
+        const scenarioRow = await tx.callScenario.findFirst({
+          where: { id: BigInt(callScenarioId), firmId: user.tenantId },
+          select: { id: true },
+        });
+        if (scenarioRow) {
+          await tx.appointmentGroup.update({
+            where: { id: reserved.groupId },
+            data: { callScenarioId: scenarioRow.id },
+          });
+        }
+      }
+
       const allServices = reserved.legs.flatMap((l) => l.services);
       await logActivity(
         {
@@ -168,12 +186,16 @@ export async function createAppointment(
       return { ok: false, error: txResult.error };
     }
 
+    const callSchedule = user.tenant.callModuleEnabled
+      ? await scheduleAppointmentGroupById(user.tenantId, txResult.groupId)
+      : null;
+
     const pendingCount = await countPendingAppointmentGroups(
       user.tenantId,
       getStaffScopeId(user)
     );
     revalidateAppointmentViews();
-    return { ok: true, groupId: txResult.groupId, pendingCount };
+    return { ok: true, groupId: txResult.groupId, pendingCount, callSchedule };
   } catch (err) {
     console.error("[createAppointment]", err);
     return { ok: false, error: "Randevu oluşturulurken bir hata oluştu." };
@@ -197,7 +219,8 @@ export async function createCustomerAndAppointment(
     };
   }
 
-  const { fullName, phone, email, steps, date, startTime, notes } = parsed.data;
+  const { fullName, phone, email, steps, date, startTime, notes, callScenarioId } =
+    parsed.data;
 
   if (!hasPermission(user, "appointments_view_all")) {
     const hasForeignStaff = steps.some((s) => s.staffId !== user.id);
@@ -268,6 +291,19 @@ export async function createCustomerAndAppointment(
         throw new Error(`__RESERVE_REJECTED__:${reserved.error}`);
       }
 
+      if (callScenarioId && user.tenant.callModuleEnabled) {
+        const scenarioRow = await tx.callScenario.findFirst({
+          where: { id: BigInt(callScenarioId), firmId: user.tenantId },
+          select: { id: true },
+        });
+        if (scenarioRow) {
+          await tx.appointmentGroup.update({
+            where: { id: reserved.groupId },
+            data: { callScenarioId: scenarioRow.id },
+          });
+        }
+      }
+
       if (customerWasCreated) {
         await logActivity(
           {
@@ -311,12 +347,15 @@ export async function createCustomerAndAppointment(
       return { ok: true as const, groupId: reserved.groupId };
     });
 
+    const callSchedule = user.tenant.callModuleEnabled
+      ? await scheduleAppointmentGroupById(user.tenantId, txResult.groupId)
+      : null;
     const pendingCount = await countPendingAppointmentGroups(
       user.tenantId,
       getStaffScopeId(user)
     );
     revalidateAppointmentViews();
-    return { ok: true, groupId: txResult.groupId, pendingCount };
+    return { ok: true, groupId: txResult.groupId, pendingCount, callSchedule };
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("__RESERVE_REJECTED__:")) {
       return {
@@ -599,6 +638,10 @@ export async function updateAppointmentGroupStatus(
 
     if (!txResult.ok) {
       return { ok: false, error: txResult.error };
+    }
+
+    if (user.tenant.callModuleEnabled) {
+      await scheduleAppointmentGroupById(user.tenantId, groupId);
     }
 
     const pendingCount = await countPendingAppointmentGroups(
@@ -933,6 +976,13 @@ export async function rescheduleAppointmentGroup(
         return { ok: false as const, error: reserved.error };
       }
 
+      if (oldGroup.callScenarioId) {
+        await tx.appointmentGroup.update({
+          where: { id: reserved.groupId },
+          data: { callScenarioId: oldGroup.callScenarioId },
+        });
+      }
+
       await tx.appointment.updateMany({
         where: { groupId, tenantId: user.tenantId },
         data: {
@@ -971,12 +1021,21 @@ export async function rescheduleAppointmentGroup(
       return { ok: false, error: txResult.error };
     }
 
+    let callSchedule: ScheduleResult | null = null;
+    if (user.tenant.callModuleEnabled) {
+      await scheduleAppointmentGroupById(user.tenantId, groupId);
+      callSchedule = await scheduleAppointmentGroupById(
+        user.tenantId,
+        txResult.groupId
+      );
+    }
+
     const pendingCount = await countPendingAppointmentGroups(
       user.tenantId,
       getStaffScopeId(user)
     );
     revalidateAppointmentViews();
-    return { ok: true, groupId: txResult.groupId, pendingCount };
+    return { ok: true, groupId: txResult.groupId, pendingCount, callSchedule };
   } catch (err) {
     console.error("[rescheduleAppointmentGroup]", err);
     return { ok: false, error: "Randevu ertelenirken bir hata oluştu." };

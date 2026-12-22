@@ -18,6 +18,7 @@ export interface PublicTenantRecord {
   isActive: boolean;
   subscription: {
     publicBookingEnabled: boolean;
+    callModuleEnabled: boolean;
     status: string;
   } | null;
 }
@@ -73,6 +74,7 @@ export async function resolvePublicTenant(
       subscription: {
         select: {
           publicBookingEnabled: true,
+          callModuleEnabled: true,
           status: true,
         },
       },

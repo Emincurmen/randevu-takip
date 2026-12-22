@@ -56,6 +56,7 @@ import type {
   AppointmentPermissionsContext,
   AppointmentTenantContext,
 } from "@/features/appointments/types";
+import { formatDateTimeTR } from "@/lib/santral/scenario";
 import { AppointmentStatusBadge } from "./appointment-status-badge";
 
 interface AppointmentDetailPopoverProps {
@@ -306,6 +307,34 @@ export function AppointmentDetailPopover({
               {appointment.whatsappSentCount > 0 ? (
                 <div className="rounded-md bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-700 dark:text-emerald-300">
                   WhatsApp teyit mesajı {appointment.whatsappSentCount} kez gönderildi
+                </div>
+              ) : null}
+
+              {tenant.callModuleEnabled && appointment.callJob ? (
+                <div className="rounded-md border border-border/80 bg-muted/35 px-2.5 py-1.5 text-xs space-y-0.5">
+                  <div className="font-medium text-foreground">
+                    Otomatik Arama
+                  </div>
+                  {appointment.callJob.status === "pending" ? (
+                    <p className="text-muted-foreground">
+                      Aranacak: {formatDateTimeTR(appointment.callJob.scheduledAt)}
+                    </p>
+                  ) : appointment.callJob.status === "sent" ? (
+                    <p className="text-muted-foreground">
+                      Santralde sırada / aranıyor
+                    </p>
+                  ) : appointment.callJob.status === "error" ? (
+                    <p className="text-destructive">
+                      Aranamadı: {appointment.callJob.errorMessage ?? appointment.callJob.errorCode}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      {appointment.callJob.resultText ?? "Tamamlandı"}
+                      {appointment.callJob.pressedKey
+                        ? ` (Tuş ${appointment.callJob.pressedKey})`
+                        : ""}
+                    </p>
+                  )}
                 </div>
               ) : null}
 

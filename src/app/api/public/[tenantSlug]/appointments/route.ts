@@ -7,6 +7,7 @@ import { publicBookingSchema } from "@/lib/schemas/appointment";
 import { reserveAppointmentGroup } from "@/lib/scheduling/booking-engine";
 import { getTodayDateKey } from "@/lib/scheduling/working-hours";
 import { summarizeServiceNames } from "@/lib/utils";
+import { scheduleAppointmentGroupById } from "@/lib/santral/appointment-calls";
 import {
   buildPublicCorsHeaders,
   isPublicBookingAllowed,
@@ -185,6 +186,10 @@ export async function POST(request: Request, context: RouteContext) {
 
     revalidatePath("/appointments");
     revalidatePath("/");
+
+    if (tenant.subscription?.callModuleEnabled) {
+      await scheduleAppointmentGroupById(tenant.id, txResult.groupId);
+    }
 
     return NextResponse.json(
       {

@@ -13,6 +13,7 @@ export default async function DashboardPage() {
       data={data}
       customerLabel={user.tenant.terminology.customerLabel}
       specialistLabel={user.tenant.terminology.specialistLabel}
+      callModuleEnabled={user.tenant.callModuleEnabled}
     />
   );
 }

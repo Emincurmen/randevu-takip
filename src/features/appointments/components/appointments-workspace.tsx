@@ -31,6 +31,7 @@ import type {
   AppointmentServiceOption,
   AppointmentTenantContext,
 } from "@/features/appointments/types";
+import type { ScenarioOptionItem } from "@/lib/santral/scenario";
 import {
   AppointmentFormDialog,
   type AppointmentFormPrefill,
@@ -62,6 +63,13 @@ interface AppointmentsWorkspaceProps {
   permissions: AppointmentPermissionsContext;
   tenant: AppointmentTenantContext;
   autoOpenNew?: boolean;
+  callScenarios?: ScenarioOptionItem[];
+  dayCapacityWarning?: {
+    day: string;
+    count: number;
+    capacity: number;
+    windowLabel: string;
+  } | null;
 }
 
 export function AppointmentsWorkspace({
@@ -81,6 +89,8 @@ export function AppointmentsWorkspace({
   permissions,
   tenant,
   autoOpenNew = false,
+  callScenarios = [],
+  dayCapacityWarning = null,
 }: AppointmentsWorkspaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -230,6 +240,7 @@ export function AppointmentsWorkspace({
             permissions={permissions}
             tenant={tenant}
             slotMinutes={schedulingSettings.schedulingSlotMinutes}
+            capacityWarning={dayCapacityWarning}
             onEmptySlotClick={handleEmptySlotClick}
           />
         ) : calendarView === "week" ? (
@@ -290,6 +301,7 @@ export function AppointmentsWorkspace({
           restrictToStaffId={
             permissions.canViewAll ? null : permissions.currentUserId
           }
+          callScenarios={callScenarios}
           onSuccess={() => router.refresh()}
         />
       ) : null}

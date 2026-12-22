@@ -339,6 +339,17 @@ export function HistoryAppointmentsPanel({
                     </div>
                     <AppointmentStatusBadge status={group.status} short />
                   </div>
+                  {tenant.callModuleEnabled && group.callJob ? (
+                    <Badge variant="outline" className="text-[10px]">
+                      {group.callJob.status === "pending"
+                        ? "Arama planlandı"
+                        : group.callJob.status === "sent"
+                          ? "Santralde sırada"
+                          : group.callJob.status === "error"
+                            ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
+                            : (group.callJob.resultText ?? "Arama bitti")}
+                    </Badge>
+                  ) : null}
                   <p className="truncate text-xs text-foreground/90">
                     {summarizeServiceNames(group.services)}
                   </p>
@@ -428,7 +439,20 @@ export function HistoryAppointmentsPanel({
                         ) : null}
                       </TableCell>
                       <TableCell>
-                        <AppointmentStatusBadge status={group.status} short />
+                        <div className="flex flex-col items-start gap-1">
+                          <AppointmentStatusBadge status={group.status} short />
+                          {tenant.callModuleEnabled && group.callJob ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              {group.callJob.status === "pending"
+                                ? "Arama planlandı"
+                                : group.callJob.status === "sent"
+                                  ? "Santralde sırada"
+                                  : group.callJob.status === "error"
+                                    ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
+                                    : (group.callJob.resultText ?? "Arama bitti")}
+                            </span>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {permissions.canRevertCompleted &&

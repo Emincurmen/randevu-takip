@@ -82,6 +82,7 @@ import type { PlanOption } from "@/features/admin/components/create-tenant-dialo
 import {
   createInvoiceAction,
   resetTenantUserPasswordAction,
+  syncTenantToSantralAction,
   toggleTenantActiveAction,
   toggleTenantUserActiveAction,
   updateInvoiceStatusAction,
@@ -125,8 +126,6 @@ export interface TenantDetailData {
   isActive: boolean;
   suspendedReason: string | null;
   createdAt: string;
-  callIntegrationEnabled: boolean;
-  callIntegrationProvider: string;
   usage: {
     activeStaff: number;
     monthlyAppointments: number;
@@ -258,6 +257,7 @@ export function TenantDetailClient({ tenant, plans }: TenantDetailClientProps) {
     tenant.subscription?.analyticsEnabled ?? true
   );
   const [savingModules, setSavingModules] = React.useState(false);
+  const [syncingSantral, setSyncingSantral] = React.useState(false);
 
   // Password reset dialog
   const [resetUser, setResetUser] = React.useState<{
@@ -673,10 +673,35 @@ export function TenantDetailClient({ tenant, plans }: TenantDetailClientProps) {
               />
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Santral bağlantısı: {tenant.callIntegrationEnabled ? "Açık" : "Kapalı"}{" "}
-              ({tenant.callIntegrationProvider}). Arama modülü kapatıldığında
-              santral otomatik devre dışı bırakılır.
+              Otomatik arama modülü açık olduğunda işletme Ayarlar üzerinden
+              kendi NetGSM numarasını bağlayabilir ve senaryolarını yönetebilir.
             </p>
+            {callModuleEnabled ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                disabled={syncingSantral}
+                onClick={async () => {
+                  setSyncingSantral(true);
+                  try {
+                    const res = await syncTenantToSantralAction(tenant.id);
+                    if (!res.ok) {
+                      toast.error(res.error);
+                    } else if (res.data.synced) {
+                      toast.success(res.data.message);
+                    } else {
+                      toast.info(res.data.message);
+                    }
+                  } finally {
+                    setSyncingSantral(false);
+                  }
+                }}
+              >
+                {syncingSantral ? "Eşitleniyor..." : "Santral ile Eşitle"}
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       </div>

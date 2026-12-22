@@ -12,6 +12,8 @@ import {
   type SessionUser,
 } from "@/lib/auth/session";
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/permissions";
+import { ensureDefaultScenario } from "@/lib/santral/appointment-calls";
+import { syncFirmByTenantId } from "@/lib/santral/sync-firm";
 import { runAutoCompleteAllTenants } from "@/lib/scheduling/auto-complete";
 import {
   DEFAULT_SCHEDULING_SETTINGS,
@@ -165,14 +167,6 @@ export async function createTenantAction(
         },
       });
 
-      await tx.tenantCallIntegration.create({
-        data: {
-          tenantId: tenant.id,
-          isEnabled: false,
-          provider: "MOCK",
-        },
-      });
-
       const subscription = await tx.tenantSubscription.create({
         data: {
           tenantId: tenant.id,
@@ -254,6 +248,11 @@ export async function createTenantAction(
       return tenant.id;
     });
 
+    if (input.callModuleEnabled) {
+      await ensureDefaultScenario(tenantId);
+      void syncFirmByTenantId(tenantId);
+    }
+
     revalidateAdminPaths(tenantId);
     return { ok: true, data: { tenantId } };
   } catch (err) {
@@ -329,6 +328,8 @@ export async function updateTenantAction(
         tx
       );
     });
+
+    void syncFirmByTenantId(tenantId);
 
     revalidateAdminPaths(tenantId);
     return { ok: true };
@@ -418,6 +419,8 @@ export async function toggleTenantActiveAction(
       await revokeTenantSessions(tenantId);
     }
 
+    void syncFirmByTenantId(tenantId);
+
     revalidateAdminPaths(tenantId);
     return { ok: true };
   } catch (err) {
@@ -455,7 +458,7 @@ export async function updateTenantSubscriptionAction(
   const [tenant, plan] = await Promise.all([
     db.tenant.findUnique({
       where: { id: tenantId },
-      include: { subscription: true, callIntegration: true },
+      include: { subscription: true },
     }),
     db.subscriptionPlan.findUnique({ where: { id: input.planId } }),
   ]);
@@ -498,14 +501,6 @@ export async function updateTenantSubscriptionAction(
         },
       });
 
-      // Keep TenantCallIntegration disabled when platform revokes the call module
-      if (!input.callModuleEnabled && tenant.callIntegration?.isEnabled) {
-        await tx.tenantCallIntegration.update({
-          where: { tenantId },
-          data: { isEnabled: false },
-        });
-      }
-
       await logActivity(
         {
           tenantId,
@@ -536,6 +531,11 @@ export async function updateTenantSubscriptionAction(
       await revokeTenantSessions(tenantId);
     }
 
+    if (input.callModuleEnabled) {
+      await ensureDefaultScenario(tenantId);
+    }
+    void syncFirmByTenantId(tenantId);
+
     revalidateAdminPaths(tenantId);
     return { ok: true };
   } catch (err) {
@@ -559,7 +559,7 @@ export async function updateTenantModulesAction(
 
   const tenant = await db.tenant.findUnique({
     where: { id: tenantId },
-    include: { subscription: true, callIntegration: true },
+    include: { subscription: true },
   });
   if (!tenant || !tenant.subscription) {
     return { ok: false, error: "İşletme veya abonelik kaydı bulunamadı." };
@@ -576,13 +576,6 @@ export async function updateTenantModulesAction(
           updatedById: auth.user.id,
         },
       });
-
-      if (!input.callModuleEnabled && tenant.callIntegration?.isEnabled) {
-        await tx.tenantCallIntegration.update({
-          where: { tenantId },
-          data: { isEnabled: false },
-        });
-      }
 
       await logActivity(
         {
@@ -605,12 +598,49 @@ export async function updateTenantModulesAction(
       );
     });
 
+    if (input.callModuleEnabled) {
+      await ensureDefaultScenario(tenantId);
+    }
+    void syncFirmByTenantId(tenantId);
+
     revalidateAdminPaths(tenantId);
     return { ok: true };
   } catch (err) {
     console.error("[updateTenantModulesAction]", err);
     return { ok: false, error: "Modül ayarları güncellenemedi." };
   }
+}
+
+export async function syncTenantToSantralAction(
+  tenantId: string
+): Promise<ActionResult<{ synced: boolean; message: string }>> {
+  const auth = await assertSuperAdminSession();
+  if (!auth.ok) return auth;
+
+  const res = await syncFirmByTenantId(tenantId);
+  if (res.skipped) {
+    return {
+      ok: true,
+      data: {
+        synced: false,
+        message: res.error ?? "İşletmenin otomatik arama modülü kapalı.",
+      },
+    };
+  }
+  if (!res.synced) {
+    return {
+      ok: false,
+      error: res.error ?? "Santral eşitlemesi başarısız oldu.",
+    };
+  }
+  revalidateAdminPaths(tenantId);
+  return {
+    ok: true,
+    data: {
+      synced: true,
+      message: "İşletme bilgileri santral ile başarıyla eşitlendi.",
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

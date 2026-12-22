@@ -21,7 +21,7 @@ export async function GET() {
   const canManageSettings = hasPermission(user, "settings_manage");
 
   try {
-    const [tenant, settings, callIntegration, subscription] = await Promise.all([
+    const [tenant, settings, subscription] = await Promise.all([
       db.tenant.findUnique({
         where: { id: user.tenantId },
         select: {
@@ -42,11 +42,6 @@ export async function GET() {
       db.tenantSettings.findUnique({
         where: { tenantId: user.tenantId },
       }),
-      canManageSettings
-        ? db.tenantCallIntegration.findUnique({
-            where: { tenantId: user.tenantId },
-          })
-        : Promise.resolve(null),
       db.tenantSubscription.findUnique({
         where: { tenantId: user.tenantId },
         select: {
@@ -101,26 +96,6 @@ export async function GET() {
         themeConfig,
       },
       userThemeOverride: user.themeOverride,
-      callIntegration: callIntegration
-        ? {
-            isEnabled: callIntegration.isEnabled,
-            provider: callIntegration.provider,
-            netgsmNumber: callIntegration.netgsmNumber,
-            pbxBaseUrl: callIntegration.pbxBaseUrl,
-            hasApiKey: Boolean(callIntegration.pbxApiKey),
-            pbxWebhookSecret: callIntegration.pbxWebhookSecret,
-            scheduleMode: callIntegration.scheduleMode,
-            dailyCallTime: callIntegration.dailyCallTime,
-            hoursBeforeAppointment: callIntegration.hoursBeforeAppointment,
-            dispatchMode: callIntegration.dispatchMode,
-            callsPerMinute: callIntegration.callsPerMinute,
-            maxRetryCount: callIntegration.maxRetryCount,
-            retryIntervalMinutes: callIntegration.retryIntervalMinutes,
-            ivrPromptScript: callIntegration.ivrPromptScript,
-            dtmfConfirmKey: callIntegration.dtmfConfirmKey,
-            dtmfCancelKey: callIntegration.dtmfCancelKey,
-          }
-        : null,
       licenses: {
         callModuleEnabled: Boolean(subscription?.callModuleEnabled),
         publicBookingEnabled: subscription

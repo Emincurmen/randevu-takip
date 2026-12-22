@@ -26,6 +26,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -56,6 +63,7 @@ import type {
   AppointmentPersonOption,
   AppointmentServiceOption,
 } from "@/features/appointments/types";
+import type { ScenarioOptionItem } from "@/lib/santral/scenario";
 
 export interface AppointmentFormPrefill {
   date?: string;
@@ -82,6 +90,7 @@ export interface AppointmentFormDialogProps {
   onSuccess?: (groupId: string) => void;
   /** If restricted to own calendar, locks staff selector to this userId. */
   restrictToStaffId?: string | null;
+  callScenarios?: ScenarioOptionItem[];
 }
 
 export function AppointmentFormDialog({
@@ -99,6 +108,7 @@ export function AppointmentFormDialog({
   trigger,
   onSuccess,
   restrictToStaffId = null,
+  callScenarios = [],
 }: AppointmentFormDialogProps) {
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = React.useState(false);
@@ -289,6 +299,9 @@ export function AppointmentFormDialog({
       }
       dispatchPendingCount(result.pendingCount);
       toast.success(`${appointmentLabel} onay bekliyor olarak oluşturuldu.`);
+      if (result.callSchedule && !result.callSchedule.planned) {
+        toast.info(`Aranmayacak: ${result.callSchedule.reason}`);
+      }
       setOpen(false);
       if (result.groupId) onSuccess?.(result.groupId);
     } finally {
@@ -306,6 +319,9 @@ export function AppointmentFormDialog({
       }
       dispatchPendingCount(result.pendingCount);
       toast.success(`Yeni müşteri ve ${appointmentLabel.toLocaleLowerCase("tr-TR")} oluşturuldu.`);
+      if (result.callSchedule && !result.callSchedule.planned) {
+        toast.info(`Aranmayacak: ${result.callSchedule.reason}`);
+      }
       setOpen(false);
       if (result.groupId) onSuccess?.(result.groupId);
     } finally {
@@ -577,6 +593,35 @@ export function AppointmentFormDialog({
 
               {renderPreview(existingPreview)}
 
+              {callScenarios.length > 0 ? (
+                <div className="space-y-1.5">
+                  <Label>Arama Senaryosu</Label>
+                  <Controller
+                    control={existingForm.control}
+                    name="callScenarioId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? "default"}
+                        onValueChange={(v) => field.onChange(v === "default" ? null : v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Varsayılan senaryo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Varsayılan senaryo</SelectItem>
+                          {callScenarios.map((sc) => (
+                            <SelectItem key={sc.id} value={sc.id}>
+                              {sc.name}
+                              {sc.isDefault ? " (Varsayılan)" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              ) : null}
+
               <div className="space-y-1.5">
                 <Label htmlFor="ex-notes">Not (Opsiyonel)</Label>
                 <Textarea
@@ -787,6 +832,35 @@ export function AppointmentFormDialog({
               </div>
 
               {renderPreview(newPreview)}
+
+              {callScenarios.length > 0 ? (
+                <div className="space-y-1.5">
+                  <Label>Arama Senaryosu</Label>
+                  <Controller
+                    control={newForm.control}
+                    name="callScenarioId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? "default"}
+                        onValueChange={(v) => field.onChange(v === "default" ? null : v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Varsayılan senaryo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Varsayılan senaryo</SelectItem>
+                          {callScenarios.map((sc) => (
+                            <SelectItem key={sc.id} value={sc.id}>
+                              {sc.name}
+                              {sc.isDefault ? " (Varsayılan)" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              ) : null}
 
               <div className="space-y-1.5">
                 <Label htmlFor="new-notes">Not (Opsiyonel)</Label>

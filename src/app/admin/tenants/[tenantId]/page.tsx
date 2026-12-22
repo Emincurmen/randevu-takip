@@ -25,7 +25,6 @@ export default async function AdminTenantDetailPage({
         where: { id: tenantId },
         include: {
           subscription: { include: { plan: true } },
-          callIntegration: { select: { isEnabled: true, provider: true } },
           users: {
             where: { isSuperAdmin: false },
             orderBy: [{ role: "asc" }, { createdAt: "asc" }],
@@ -101,8 +100,6 @@ export default async function AdminTenantDetailPage({
     isActive: tenant.isActive,
     suspendedReason: tenant.suspendedReason,
     createdAt: tenant.createdAt.toISOString(),
-    callIntegrationEnabled: tenant.callIntegration?.isEnabled ?? false,
-    callIntegrationProvider: tenant.callIntegration?.provider ?? "MOCK",
     usage: {
       activeStaff: activeStaffCount,
       monthlyAppointments: monthlyApptCount,

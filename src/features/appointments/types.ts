@@ -5,6 +5,7 @@ import type {
   PaymentMethod,
 } from "@prisma/client";
 import type { AppointmentServiceLine } from "@/lib/scheduling/leg-planner";
+import type { AppointmentCallJobSummary } from "@/lib/santral/scenario";
 
 export interface AppointmentSiblingLeg {
   id: string;
@@ -48,6 +49,7 @@ export interface AppointmentListItem {
   whatsappSentCount: number;
   autoCompletedAt: string | null;
   siblingLegs?: AppointmentSiblingLeg[];
+  callJob?: AppointmentCallJobSummary | null;
 }
 
 export interface AppointmentGroupListItem {
@@ -76,6 +78,7 @@ export interface AppointmentGroupListItem {
   paymentMethod: PaymentMethod | null;
   legs: AppointmentSiblingLeg[];
   createdAt: string;
+  callJob?: AppointmentCallJobSummary | null;
 }
 
 export interface AppointmentServiceOption {

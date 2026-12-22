@@ -1,6 +1,5 @@
 "use server";
 
-import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -11,13 +10,11 @@ import { resolveThemeConfig, sanitizeThemeConfig, type ThemeConfig, type ThemeMo
 import { DEFAULT_WORKING_HOURS } from "@/lib/scheduling/working-hours";
 import {
   bookingSettingsSchema,
-  callIntegrationSchema,
   generalSettingsSchema,
   hoursEngineSettingsSchema,
   themeConfigSchema,
   whatsappSettingsSchema,
   type BookingSettingsInput,
-  type CallIntegrationInput,
   type GeneralSettingsInput,
   type HoursEngineSettingsInput,
   type ThemeConfigInput,
@@ -445,203 +442,6 @@ export async function updateWhatsappSettingsAction(
   } catch (err) {
     console.error("[updateWhatsappSettingsAction]", err);
     return { ok: false, error: "WhatsApp ayarları kaydedilirken bir hata oluştu." };
-  }
-}
-
-export async function updateCallIntegrationAction(
-  input: CallIntegrationInput
-): Promise<ActionResult> {
-  const auth = await getAuthorizedSettingsActor();
-  if (!auth.ok) return auth;
-  const { user: actor, tenantId } = auth;
-
-  const parsed = callIntegrationSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Santral ayarlarını kontrol ediniz.",
-    };
-  }
-  const data = parsed.data;
-
-  if (data.dtmfConfirmKey === data.dtmfCancelKey) {
-    return {
-      ok: false,
-      error: "Onay tuşu ile iptal tuşu birbirinden farklı olmalıdır.",
-    };
-  }
-
-  const sub = await db.tenantSubscription.findUnique({
-    where: { tenantId },
-    select: { callModuleEnabled: true },
-  });
-  if (!sub?.callModuleEnabled) {
-    return {
-      ok: false,
-      error: "Santral / NetGSM modülü paketinizde aktif değil. Lütfen yöneticinizle iletişime geçin.",
-    };
-  }
-
-  try {
-    const before = await db.tenantCallIntegration.findUnique({
-      where: { tenantId },
-      select: {
-        isEnabled: true,
-        provider: true,
-        netgsmNumber: true,
-        pbxBaseUrl: true,
-        scheduleMode: true,
-        dailyCallTime: true,
-        hoursBeforeAppointment: true,
-        dispatchMode: true,
-        callsPerMinute: true,
-        maxRetryCount: true,
-        retryIntervalMinutes: true,
-        dtmfConfirmKey: true,
-        dtmfCancelKey: true,
-      },
-    });
-
-    const newSecret = crypto.randomBytes(24).toString("hex");
-
-    await db.$transaction(async (tx) => {
-      await tx.tenantCallIntegration.upsert({
-        where: { tenantId },
-        create: {
-          tenantId,
-          isEnabled: data.isEnabled,
-          provider: data.provider,
-          netgsmNumber: data.netgsmNumber,
-          pbxBaseUrl: data.pbxBaseUrl,
-          pbxApiKey: data.pbxApiKey,
-          pbxWebhookSecret: newSecret,
-          scheduleMode: data.scheduleMode,
-          dailyCallTime: data.dailyCallTime,
-          hoursBeforeAppointment: data.hoursBeforeAppointment,
-          dispatchMode: data.dispatchMode,
-          callsPerMinute: data.callsPerMinute,
-          maxRetryCount: data.maxRetryCount,
-          retryIntervalMinutes: data.retryIntervalMinutes,
-          ivrPromptScript: data.ivrPromptScript,
-          dtmfConfirmKey: data.dtmfConfirmKey,
-          dtmfCancelKey: data.dtmfCancelKey,
-        },
-        update: {
-          isEnabled: data.isEnabled,
-          provider: data.provider,
-          netgsmNumber: data.netgsmNumber,
-          pbxBaseUrl: data.pbxBaseUrl,
-          ...(data.pbxApiKey !== "" ? { pbxApiKey: data.pbxApiKey } : {}),
-          scheduleMode: data.scheduleMode,
-          dailyCallTime: data.dailyCallTime,
-          hoursBeforeAppointment: data.hoursBeforeAppointment,
-          dispatchMode: data.dispatchMode,
-          callsPerMinute: data.callsPerMinute,
-          maxRetryCount: data.maxRetryCount,
-          retryIntervalMinutes: data.retryIntervalMinutes,
-          ivrPromptScript: data.ivrPromptScript,
-          dtmfConfirmKey: data.dtmfConfirmKey,
-          dtmfCancelKey: data.dtmfCancelKey,
-        },
-      });
-
-      await logActivity(
-        {
-          tenantId,
-          actorId: actor.id,
-          actorName: actor.fullName,
-          actorRole: actor.role,
-          action: "call_settings_updated",
-          targetType: "call_integration",
-          targetId: tenantId,
-          targetLabel: "Santral / NetGSM",
-          description: "Otomatik arama ve santral entegrasyon ayarları güncellendi.",
-          metadata: {
-            before: (before ?? {}) as Prisma.InputJsonValue,
-            after: {
-              isEnabled: data.isEnabled,
-              provider: data.provider,
-              netgsmNumber: data.netgsmNumber,
-              pbxBaseUrl: data.pbxBaseUrl,
-              scheduleMode: data.scheduleMode,
-              dailyCallTime: data.dailyCallTime,
-              hoursBeforeAppointment: data.hoursBeforeAppointment,
-              dispatchMode: data.dispatchMode,
-              callsPerMinute: data.callsPerMinute,
-              maxRetryCount: data.maxRetryCount,
-              retryIntervalMinutes: data.retryIntervalMinutes,
-              dtmfConfirmKey: data.dtmfConfirmKey,
-              dtmfCancelKey: data.dtmfCancelKey,
-              apiKeyUpdated: data.pbxApiKey !== "",
-            },
-          },
-        },
-        tx
-      );
-    });
-
-    revalidatePath("/settings");
-    return { ok: true };
-  } catch (err) {
-    console.error("[updateCallIntegrationAction]", err);
-    return { ok: false, error: "Santral ayarları kaydedilirken bir hata oluştu." };
-  }
-}
-
-export async function regenerateCallWebhookSecretAction(): Promise<
-  ActionResult<{ pbxWebhookSecret: string }>
-> {
-  const auth = await getAuthorizedSettingsActor();
-  if (!auth.ok) return auth;
-  const { user: actor, tenantId } = auth;
-
-  const sub = await db.tenantSubscription.findUnique({
-    where: { tenantId },
-    select: { callModuleEnabled: true },
-  });
-  if (!sub?.callModuleEnabled) {
-    return {
-      ok: false,
-      error: "Santral modülü aktif olmadığı için webhook anahtarı üretilemez.",
-    };
-  }
-
-  const secret = crypto.randomBytes(24).toString("hex");
-
-  try {
-    await db.$transaction(async (tx) => {
-      await tx.tenantCallIntegration.upsert({
-        where: { tenantId },
-        create: {
-          tenantId,
-          pbxWebhookSecret: secret,
-        },
-        update: {
-          pbxWebhookSecret: secret,
-        },
-      });
-
-      await logActivity(
-        {
-          tenantId,
-          actorId: actor.id,
-          actorName: actor.fullName,
-          actorRole: actor.role,
-          action: "call_settings_updated",
-          targetType: "call_integration",
-          targetId: tenantId,
-          targetLabel: "Webhook Anahtarı",
-          description: "Santral webhook gizli anahtarı yenilendi.",
-        },
-        tx
-      );
-    });
-
-    revalidatePath("/settings");
-    return { ok: true, data: { pbxWebhookSecret: secret } };
-  } catch (err) {
-    console.error("[regenerateCallWebhookSecretAction]", err);
-    return { ok: false, error: "Webhook anahtarı yenilenemedi." };
   }
 }
 

@@ -142,7 +142,7 @@ export async function wipeTenantDataAction(input: {
         // Delete dependent customer records within this tenant only
         await tx.transactionStaffShare.deleteMany({ where: { tenantId } });
         await tx.transaction.deleteMany({ where: { tenantId } });
-        await tx.appointmentCallQueue.deleteMany({ where: { tenantId } });
+        await tx.callJob.deleteMany({ where: { firmId: tenantId, status: "pending" } });
         await tx.appointment.deleteMany({ where: { tenantId } });
         await tx.appointmentGroup.deleteMany({ where: { tenantId } });
         const notesRes = await tx.customerNote.deleteMany({ where: { tenantId } });

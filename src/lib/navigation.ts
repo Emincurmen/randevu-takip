@@ -14,14 +14,18 @@ export type NavIconKey =
   | "analytics"
   | "logs"
   | "settings"
-  | "database";
+  | "database"
+  | "phone-call"
+  | "phone-missed"
+  | "pie-chart"
+  | "book-user";
 
 export interface NavItem {
   id: string;
   label: string;
   href: string;
   icon: NavIconKey;
-  badgeKey?: "pendingConfirmations";
+  badgeKey?: "pendingConfirmations" | "pendingCallbacks";
 }
 
 export interface NavGroup {
@@ -35,7 +39,6 @@ export function getNavGroups(
   terminology: TenantTerminology,
   options?: { callModuleEnabled?: boolean }
 ): NavGroup[] {
-  void options;
   const groups: NavGroup[] = [];
 
   const operationItems: NavItem[] = [];
@@ -94,6 +97,57 @@ export function getNavGroups(
         },
       ],
     });
+  }
+
+  if (options?.callModuleEnabled) {
+    const callItems: NavItem[] = [];
+    const canSeeCalls =
+      hasPermission(user, "appointments_view_all") ||
+      hasPermission(user, "appointments_confirm") ||
+      hasPermission(user, "settings_manage") ||
+      hasPermission(user, "analytics_view");
+
+    if (canSeeCalls) {
+      callItems.push({
+        id: "calls-list",
+        label: "Aramalar",
+        href: "/calls",
+        icon: "phone-call",
+      });
+      callItems.push({
+        id: "calls-callbacks",
+        label: "Geri Aranacaklar",
+        href: "/calls/callbacks",
+        icon: "phone-missed",
+        badgeKey: "pendingCallbacks",
+      });
+    }
+    if (
+      hasPermission(user, "analytics_view") ||
+      hasPermission(user, "settings_manage") ||
+      hasPermission(user, "appointments_view_all")
+    ) {
+      callItems.push({
+        id: "calls-reports",
+        label: "Tuşlama Raporu",
+        href: "/calls/reports",
+        icon: "pie-chart",
+      });
+    }
+    if (
+      hasPermission(user, "customers_view") ||
+      hasPermission(user, "settings_manage")
+    ) {
+      callItems.push({
+        id: "calls-contacts",
+        label: "Arama Kişileri",
+        href: "/calls/contacts",
+        icon: "book-user",
+      });
+    }
+    if (callItems.length > 0) {
+      groups.push({ id: "calls", label: "Otomatik Arama", items: callItems });
+    }
   }
 
   const mgmtItems: NavItem[] = [];

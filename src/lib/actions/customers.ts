@@ -7,6 +7,7 @@ import { assertPermission } from "@/lib/auth/guards";
 import { logActivity } from "@/lib/audit";
 import { computeChurnRisk } from "@/lib/analytics/churn";
 import { formatDisplayPhone, normalizePhone } from "@/lib/phone";
+import { replanCustomerFutureAppointments } from "@/lib/santral/appointment-calls";
 import {
   addCustomerNoteSchema,
   buildDeterministicAiSummary,
@@ -200,6 +201,10 @@ export async function updateCustomer(
       },
     },
   });
+
+  if (phoneNormalized !== existing.phoneNormalized && user.tenant.callModuleEnabled) {
+    void replanCustomerFutureAppointments(user.tenantId, existing.id);
+  }
 
   revalidatePath("/customers");
   revalidatePath(`/customers/${existing.id}`);

@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   const canManageSettings = hasPermission(user, "settings_manage");
   const tenantId = user.tenantId;
 
-  const [tenant, settings, callIntegration, subscription] = await Promise.all([
+  const [tenant, settings, subscription] = await Promise.all([
     canManageSettings
       ? db.tenant.findUnique({
           where: { id: tenantId },
@@ -38,9 +38,6 @@ export default async function SettingsPage() {
       : Promise.resolve(null),
     canManageSettings
       ? db.tenantSettings.findUnique({ where: { tenantId } })
-      : Promise.resolve(null),
-    canManageSettings
-      ? db.tenantCallIntegration.findUnique({ where: { tenantId } })
       : Promise.resolve(null),
     db.tenantSubscription.findUnique({
       where: { tenantId },
@@ -89,28 +86,6 @@ export default async function SettingsPage() {
                 settings?.whatsappDefaultTemplateId ?? "polite_confirmation",
               whatsappCustomTemplate: settings?.whatsappCustomTemplate ?? "",
               themeConfig: resolveThemeConfig(settings?.themeConfig),
-            }
-          : null
-      }
-      callIntegration={
-        callIntegration
-          ? {
-              isEnabled: callIntegration.isEnabled,
-              provider: callIntegration.provider,
-              netgsmNumber: callIntegration.netgsmNumber,
-              pbxBaseUrl: callIntegration.pbxBaseUrl,
-              hasApiKey: Boolean(callIntegration.pbxApiKey),
-              pbxWebhookSecret: callIntegration.pbxWebhookSecret,
-              scheduleMode: callIntegration.scheduleMode,
-              dailyCallTime: callIntegration.dailyCallTime,
-              hoursBeforeAppointment: callIntegration.hoursBeforeAppointment,
-              dispatchMode: callIntegration.dispatchMode,
-              callsPerMinute: callIntegration.callsPerMinute,
-              maxRetryCount: callIntegration.maxRetryCount,
-              retryIntervalMinutes: callIntegration.retryIntervalMinutes,
-              ivrPromptScript: callIntegration.ivrPromptScript,
-              dtmfConfirmKey: callIntegration.dtmfConfirmKey,
-              dtmfCancelKey: callIntegration.dtmfCancelKey,
             }
           : null
       }
