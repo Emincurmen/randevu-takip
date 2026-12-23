@@ -1,6 +1,7 @@
 // Server-only Santral call_jobs orchestration ported cleanly to Prisma (Bölüm 6.2).
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { publishLive, type LiveTopic } from "@/lib/live";
 import { normalizePhone } from "@/lib/phone";
 import {
   invalidateFirmCache,
@@ -11,6 +12,8 @@ import {
 } from "./client";
 import {
   callResult,
+  formatTimeTR,
+  OUTCOME_LABELS,
   type Call,
   type CallRequest,
   type Result,
@@ -49,7 +52,8 @@ export async function enqueueCall(
 /**
  * Bir iş için istenen aramayı kurar.
  * call null: arama artık gerekmiyor, bekleyen/sıradaki aramalar iptal edilir.
- * Henüz gönderilmemiş arama yeni metinle güncellenir; santrale gönderilmiş olan olduğu gibi kalır.
+ * Henüz gönderilmemiş arama yeni metinle güncellenir. Santralde sırada bekleyen arama, telefonu, metni ya da
+ * tuşları değiştiyse iptal edilip yenisi kurulur; başlamış ya da bitmiş arama olduğu gibi kalır.
  */
 export async function upsertCall(
   firmId: string,
@@ -64,9 +68,16 @@ export async function upsertCall(
 
   const prefix = `${base}-%`;
   const rows = await db.$queryRaw<
-    { external_id: string; status: string; call_status: string | null }[]
+    {
+      external_id: string;
+      status: string;
+      call_id: string | null;
+      call_status: string | null;
+      result_text: string | null;
+      payload: CallRequest;
+    }[]
   >`
-    SELECT external_id, status, call_status
+    SELECT external_id, status, call_id, call_status, result_text, payload
     FROM call_jobs
     WHERE firm_id = ${firmId}
       AND (external_id = ${base} OR external_id LIKE ${prefix})
@@ -75,10 +86,27 @@ export async function upsertCall(
   `;
 
   const last = rows[0];
+  if (last?.status === "sent") {
+    // Arama yeniden isteniyor: daha önce iletilememiş bir iptal varsa artık geçersiz
+    await db.$executeRaw`
+      UPDATE call_jobs SET cancel_requested_at = NULL
+      WHERE firm_id = ${firmId} AND external_id = ${last.external_id} AND status = 'sent'
+    `;
+    const replaced =
+      last.call_status === "queued" &&
+      last.call_id !== null &&
+      // Bir kez aranıp açmayan kişi yalnız numarası değişince baştan aranır (result_text o denemenin sonucudur)
+      (last.payload.to !== call.to ||
+        (last.result_text === null && !sameCall(last.payload, call))) &&
+      (await tryCancel(firmId, last.call_id)) === "canceled";
+    if (!replaced) return;
+    last.status = "done";
+    last.call_status = "canceled";
+  }
   if (
     last &&
-    (last.status === "sent" ||
-      (last.status === "done" && last.call_status !== "canceled"))
+    last.status === "done" &&
+    last.call_status !== "canceled"
   ) {
     return;
   }
@@ -100,6 +128,35 @@ export async function upsertCall(
           send_at = EXCLUDED.send_at
       WHERE call_jobs.status = 'pending'
   `;
+  if (sendAt.getTime() <= Date.now()) kickPendingCalls();
+}
+
+/** Kişinin duyacağı arama aynı mı? Saat farkları sayılmaz, yoksa her yeniden planlamada arama baştan kurulurdu. */
+function sameCall(a: CallRequest, b: CallRequest): boolean {
+  const keys = (c: CallRequest) =>
+    JSON.stringify(
+      Object.entries(c.keys ?? {})
+        .sort(([x], [y]) => x.localeCompare(y))
+        .map(([k, v]) => [k, v.action, v.label ?? "", v.reply ?? "", v.to ?? ""])
+    );
+  return (
+    a.to === b.to && a.message.text === b.message.text && keys(a) === keys(b)
+  );
+}
+
+const globalForKick = globalThis as unknown as {
+  __santralKick?: ReturnType<typeof setTimeout>;
+};
+
+/** Zamanı gelmiş iş varsa sıradaki turu beklemeden gönderir. */
+function kickPendingCalls(): void {
+  if (globalForKick.__santralKick) return;
+  globalForKick.__santralKick = setTimeout(() => {
+    globalForKick.__santralKick = undefined;
+    void sendPendingCalls().catch((err: unknown) => {
+      console.error("[santral] kickPendingCalls", err instanceof Error ? err.message : err);
+    });
+  }, 200);
 }
 
 /** İş sonucunu randevuya ve müşteriye uygular. Aynı transaction içinde bir kez çalışır. */
@@ -231,6 +288,16 @@ async function onResult(
   // callback ve reschedule için ayrıca işlem gerekmez: "Geri aranacaklar" ekranı call_jobs tablosundan okur.
 }
 
+/** Açılmayan denemeden sonra yeniden sıraya giren arama için: "1. deneme: Açmadı, 15:12 sonrası yeniden aranacak" */
+function retryText(call: Call): string | null {
+  if (call.status !== "queued" || call.attempts < 1) return null;
+  const outcome = call.last_outcome ? OUTCOME_LABELS[call.last_outcome] : "Ulaşılamadı";
+  const next = call.next_attempt_at
+    ? `${formatTimeTR(call.next_attempt_at)} sonrası yeniden aranacak`
+    : "yeniden aranacak";
+  return `${call.attempts}. deneme: ${outcome}, ${next}`;
+}
+
 /** Santralden gelen arama kaydını işe yazar. Webhook, pullEvents ve gönderme cevabı hep buradan geçer. */
 export async function applyCall(
   tx: TxClient,
@@ -249,6 +316,7 @@ export async function applyCall(
         pressed_key = ${call.pressed_key},
         call_updated_at = ${call.updated_at}::timestamptz,
         status = CASE WHEN ${call.status} = ANY(${FINAL}::text[]) THEN 'done' ELSE 'sent' END,
+        result_text = ${retryText(call)},
         error_code = NULL,
         error_message = NULL
     WHERE firm_id = ${firmId}
@@ -271,7 +339,10 @@ export async function applyCall(
   await onResult(tx, firmId, job.ref_type, job.ref_id, result, call);
 }
 
-/** Bekleyen işleri santrale gönderir. Dakikada bir çalışır. */
+// Santralin kabul etmediği firma her turda yeniden denenmez
+const firmBackoff = new Map<string, number>();
+
+/** Bekleyen işleri santrale gönderir. Birkaç saniyede bir ve yeni iş eklenince çalışır. */
 export async function sendPendingCalls(): Promise<{ sent: number; failed: number }> {
   if (!isSantralConfigured()) return { sent: 0, failed: 0 };
 
@@ -293,6 +364,7 @@ export async function sendPendingCalls(): Promise<{ sent: number; failed: number
   let failed = 0;
 
   for (const { firm_id } of firms) {
+    if ((firmBackoff.get(firm_id) ?? 0) > Date.now()) continue;
     try {
       await db.$transaction(
         async (tx) => {
@@ -329,9 +401,19 @@ export async function sendPendingCalls(): Promise<{ sent: number; failed: number
           }
           invalidateFirmCache(firm_id);
         },
-        { timeout: 25_000 }
+        // Santral yoğunsa istek yeniden denenir; süre isteğin en uzun hâlinden uzun olmalı
+        { timeout: 60_000, maxWait: 5_000 }
       );
+      firmBackoff.delete(firm_id);
+      publishLive(firm_id, "calls", "appointments");
     } catch (e) {
+      firmBackoff.set(firm_id, Date.now() + 15_000);
+      if (e instanceof SantralError && e.code === "NOT_FOUND") {
+        // Firma santralde henüz yok: günlük eşitleme beklenmez, şimdi kurulur
+        const { syncFirmByTenantId } = await import("./sync-firm");
+        const res = await syncFirmByTenantId(firm_id);
+        if (res.synced) firmBackoff.delete(firm_id);
+      }
       // Santrale ulaşılamadı: satırlar 'pending' kalır, sonraki turda aynı external_id ile yeniden gider
       console.error(
         "[santral] sendPendingCalls",
@@ -372,49 +454,84 @@ export async function cancelCalls(
     `;
   }
 
+  // İptal isteği önce yazılır: santrale şu an ulaşılamasa bile retryCancels tamamlar
   const sentRows =
     keep && keepPrefix
       ? await db.$queryRaw<{ call_id: string | null }[]>`
-          SELECT call_id
-          FROM call_jobs
+          UPDATE call_jobs
+          SET cancel_requested_at = now()
           WHERE firm_id = ${firmId}
             AND ref_type = ${refType}
             AND ref_id = ${refId}
             AND status = 'sent'
             AND NOT (external_id = ${keep} OR external_id LIKE ${keepPrefix})
+          RETURNING call_id
         `
       : await db.$queryRaw<{ call_id: string | null }[]>`
-          SELECT call_id
-          FROM call_jobs
+          UPDATE call_jobs
+          SET cancel_requested_at = now()
           WHERE firm_id = ${firmId}
             AND ref_type = ${refType}
             AND ref_id = ${refId}
             AND status = 'sent'
+          RETURNING call_id
         `;
 
   if (!isSantralConfigured()) return;
 
   for (const r of sentRows) {
-    if (!r.call_id) continue;
-    try {
-      const canceled = await santral(firmId).cancelCall(r.call_id);
-      await db.$transaction((tx) => applyCall(tx, firmId, canceled));
-    } catch (e) {
-      if (
-        !(
-          e instanceof SantralError &&
-          ["CALL_NOT_CANCELABLE", "NOT_FOUND"].includes(e.code)
-        )
-      ) {
-        console.error(
-          "[santral] cancelCalls",
-          firmId,
-          r.call_id,
-          e instanceof SantralError ? e.code : "unknown"
-        );
-      }
-    }
+    if (r.call_id) await tryCancel(firmId, r.call_id);
   }
+}
+
+/** busy: arama şu an sürüyor ya da bitmiş. failed: santrale ulaşılamadı, sonra yeniden denenir. */
+async function tryCancel(
+  firmId: string,
+  callId: string
+): Promise<"canceled" | "busy" | "failed"> {
+  try {
+    const canceled = await santral(firmId).cancelCall(callId);
+    await db.$transaction((tx) => applyCall(tx, firmId, canceled));
+    invalidateFirmCache(firmId);
+    publishLive(firmId, "calls");
+    return "canceled";
+  } catch (e) {
+    if (
+      e instanceof SantralError &&
+      ["CALL_NOT_CANCELABLE", "NOT_FOUND"].includes(e.code)
+    ) {
+      return "busy";
+    }
+    console.error(
+      "[santral] cancelCall",
+      firmId,
+      callId,
+      e instanceof SantralError ? e.code : e instanceof Error ? e.message : "unknown"
+    );
+    return "failed";
+  }
+}
+
+/** İptali santrale iletilememiş ya da iptal istendiğinde çalmakta olan aramaları yeniden iptal eder. */
+export async function retryCancels(): Promise<{ canceled: number }> {
+  if (!isSantralConfigured()) return { canceled: 0 };
+  const rows = await db.$queryRaw<{ firm_id: string; call_id: string }[]>`
+    SELECT firm_id, call_id
+    FROM call_jobs
+    WHERE status = 'sent'
+      AND cancel_requested_at IS NOT NULL
+      AND call_id IS NOT NULL
+      AND (call_status IS NULL OR call_status = 'queued')
+    ORDER BY cancel_requested_at
+    LIMIT 20
+  `;
+  let canceled = 0;
+  for (const r of rows) {
+    const res = await tryCancel(r.firm_id, r.call_id);
+    if (res === "canceled") canceled++;
+    if (res === "failed") break;
+  }
+  return { canceled };
 }
 
 /** Tek bir olayı bir kez işler. false: olay daha önce işlenmiş. */
@@ -423,7 +540,8 @@ export async function processEvent(ev: SantralEvent): Promise<boolean> {
     return true;
   }
 
-  return db.$transaction(
+  const topics = new Set<LiveTopic>();
+  const processed = await db.$transaction(
     async (tx) => {
       const first = await tx.$queryRaw<{ event_id: string }[]>`
         INSERT INTO santral_events (event_id)
@@ -451,6 +569,9 @@ export async function processEvent(ev: SantralEvent): Promise<boolean> {
       if (ev.data?.call) {
         await applyCall(tx, firmId, ev.data.call);
         invalidateFirmCache(firmId);
+        topics.add("calls").add("appointments");
+        // Tuşla iptal bildirim de üretir
+        if (ev.type === "call.completed") topics.add("notifications");
       }
 
       if (ev.type === "contact.opted_out" && ev.data?.contact?.phone) {
@@ -487,6 +608,7 @@ export async function processEvent(ev: SantralEvent): Promise<boolean> {
                 status: "UNREAD",
               },
             });
+            topics.add("notifications");
           }
         }
       }
@@ -500,9 +622,12 @@ export async function processEvent(ev: SantralEvent): Promise<boolean> {
     },
     { timeout: 15_000 }
   );
+  // Kayıt kesinleşmeden duyurulursa ekran eski hâli okur
+  if (processed && ev.subscriber_id) publishLive(ev.subscriber_id, ...topics);
+  return processed;
 }
 
-/** Webhook kaçarsa diye olayları çeker. Canlıda 5 dk, geliştirmede 3 sn. */
+/** Webhook kaçarsa diye olayları çeker. Canlıda 15 sn, geliştirmede 3 sn. */
 export async function pullEvents(): Promise<{ processed: number }> {
   if (!isSantralConfigured()) return { processed: 0 };
 
@@ -544,7 +669,7 @@ export async function pullEvents(): Promise<{ processed: number }> {
   }
 }
 
-/** Süresi geçtiği hâlde sonucu gelmeyen işleri santrale sorar. Saatte bir çalışır. */
+/** Süresi geçtiği hâlde sonucu gelmeyen ve uzun süredir "aranıyor" görünen işleri santrale sorar. Dakikada bir çalışır. */
 export async function reconcileCalls(): Promise<{ checked: number }> {
   if (!isSantralConfigured()) return { checked: 0 };
 
@@ -553,7 +678,10 @@ export async function reconcileCalls(): Promise<{ checked: number }> {
     FROM call_jobs
     WHERE status = 'sent'
       AND call_id IS NOT NULL
-      AND expires_at < now() - interval '2 hours'
+      AND (
+        expires_at < now() - interval '10 minutes'
+        OR (call_status IN ('dialing', 'in_progress') AND call_updated_at < now() - interval '2 minutes')
+      )
     ORDER BY expires_at
     LIMIT 100
   `;
@@ -564,6 +692,9 @@ export async function reconcileCalls(): Promise<{ checked: number }> {
     try {
       const call = await santral(r.firm_id).call(r.call_id);
       await db.$transaction((tx) => applyCall(tx, r.firm_id, call));
+      if (FINAL.includes(call.status)) {
+        publishLive(r.firm_id, "calls", "appointments", "notifications");
+      }
       checked++;
     } catch (e) {
       if (e instanceof SantralError && e.code === "NOT_FOUND") {

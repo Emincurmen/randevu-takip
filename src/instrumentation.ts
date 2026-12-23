@@ -63,6 +63,7 @@ export async function register() {
     cleanupOldSantralEvents,
     pullEvents,
     reconcileCalls,
+    retryCancels,
     sendPendingCalls,
   } = await import("@/lib/santral/call-jobs");
   const { syncAllCallEnabledFirms } = await import("@/lib/santral/sync-firm");
@@ -96,14 +97,16 @@ export async function register() {
     }
   };
 
-  // Bölüm 6.4 sıklıkları
-  startLoop("pending", 60_000, sendPendingCalls);
+  // Yeni iş eklenince ayrıca hemen gönderilir; bu döngü zamanı sonra gelenler ve yeniden denemeler içindir
+  startLoop("pending", 5_000, sendPendingCalls);
+  startLoop("cancels", 10_000, retryCancels);
+  // Asıl yol webhook; bu yalnız kaçan olayı toplar
   startLoop(
     "events",
-    process.env.NODE_ENV === "production" ? 5 * 60_000 : 3_000,
+    process.env.NODE_ENV === "production" ? 15_000 : 3_000,
     pullEvents
   );
-  startLoop("reconcile", 60 * 60_000, reconcileCalls);
+  startLoop("reconcile", 60_000, reconcileCalls);
   startLoop("daily", 24 * 60 * 60_000, async () => {
     await syncAllCallEnabledFirms();
     await cleanupOldSantralEvents();

@@ -54,6 +54,10 @@ export type Call = {
   line_id: string | null;
   contact: { external_id: string | null; name: string | null } | null;
   attempts: number;
+  /** Aşağıdaki üç alan santral 0.7.3 ile gelir, eski sürümde bulunmaz. */
+  trial?: boolean;
+  last_outcome?: Outcome | null;
+  next_attempt_at?: string | null;
   scheduled_at: string | null;
   expires_at: string | null;
   started_at: string | null;
@@ -776,6 +780,27 @@ export function formatDateTimeTR(iso: string | null | undefined): string {
   }).format(d);
 }
 
+/** Yalnız saat: 14:15, istenirse saniyesiyle 14:15:03 */
+export function formatTimeTR(
+  iso: string | null | undefined,
+  withSeconds = false
+): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(withSeconds ? { second: "2-digit" as const } : {}),
+  }).format(d);
+}
+
+/** Aramanın kiminle yapıldığı. Deneme araması randevuya ait değildir, ayrı adlandırılır. */
+export function callTitle(call: Call): string {
+  return call.contact?.name || (call.trial ? "Deneme araması" : "Kişi");
+}
+
 export function formatTimeRangeTR(
   startIso: string | null | undefined,
   endIso?: string | null | undefined
@@ -802,7 +827,7 @@ export function formatTimeRangeTR(
 
 export const CALL_STATUS_LABELS: Record<CallStatus, string> = {
   queued: "Sırada",
-  dialing: "Çalıyor",
+  dialing: "Aranıyor",
   in_progress: "Konuşuyor",
   completed: "Tamamlandı",
   canceled: "İptal edildi",
@@ -823,6 +848,7 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
 export const CALL_STEP_LABELS: Record<string, string> = {
   queued: "Sıraya alındı",
   dialing: "Arama başlatıldı",
+  ringing: "Telefon çalıyor",
   answered: "Telefon açıldı",
   message_started: "Mesaj okunmaya başladı",
   message_failed: "Mesaj okunamadı",
@@ -892,6 +918,13 @@ export type AppointmentCallJobSummary = {
   errorCode: string | null;
   errorMessage: string | null;
 };
+
+/** Santrale gönderilmiş aramanın şu anki durumu. */
+export function sentCallLabel(job: AppointmentCallJobSummary): string {
+  if (job.callStatus === "dialing") return "Şu an aranıyor";
+  if (job.callStatus === "in_progress") return "Şu an konuşuyor";
+  return job.resultText ?? "Santralde sırada";
+}
 
 export type ScenarioOptionItem = {
   id: string;

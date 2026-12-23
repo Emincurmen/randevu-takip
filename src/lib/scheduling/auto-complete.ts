@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { publishLive } from "@/lib/live";
 import { logActivity } from "@/lib/audit";
 import { formatCurrency, summarizeServiceNames } from "@/lib/utils";
 import { recomputeCustomerStats } from "./customer-stats";
@@ -199,6 +200,10 @@ export async function runAutoCompleteForTenant(
     });
 
     if (didComplete) completedCount += 1;
+  }
+
+  if (completedCount > 0) {
+    publishLive(tenantId, "notifications", "appointments");
   }
 
   return completedCount;

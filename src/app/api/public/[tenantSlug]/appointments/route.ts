@@ -7,6 +7,7 @@ import { publicBookingSchema } from "@/lib/schemas/appointment";
 import { reserveAppointmentGroup } from "@/lib/scheduling/booking-engine";
 import { getTodayDateKey } from "@/lib/scheduling/working-hours";
 import { summarizeServiceNames } from "@/lib/utils";
+import { publishLive } from "@/lib/live";
 import { scheduleAppointmentGroupById } from "@/lib/santral/appointment-calls";
 import {
   buildPublicCorsHeaders,
@@ -186,6 +187,7 @@ export async function POST(request: Request, context: RouteContext) {
 
     revalidatePath("/appointments");
     revalidatePath("/");
+    publishLive(tenant.id, "notifications", "appointments");
 
     if (tenant.subscription?.callModuleEnabled) {
       await scheduleAppointmentGroupById(tenant.id, txResult.groupId);

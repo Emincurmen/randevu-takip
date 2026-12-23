@@ -33,8 +33,10 @@ import {
 import { PageHeader } from "@/components/ui-kit/page-header";
 import { SectionCard } from "@/components/ui-kit/section-card";
 import { StatusBadge } from "@/components/ui-kit/status-badge";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import {
   CALL_STATUS_LABELS,
+  callTitle,
   formatDateTimeTR,
   formatDurationTR,
   formatPhoneTR,
@@ -86,6 +88,9 @@ export function CallsListClient() {
 
   const [selectedCallId, setSelectedCallId] = React.useState<string | null>(null);
 
+  // "Daha Fazla Yükle" kullanıldıysa anlık tazeleme eski satırları ve sayfa imini korur
+  const extendedRef = React.useRef(false);
+
   const buildParams = React.useCallback(
     (cursor?: string) => {
       const p = new URLSearchParams();
@@ -106,6 +111,7 @@ export function CallsListClient() {
 
   const fetchCalls = React.useCallback(
     async (cursor?: string) => {
+      extendedRef.current = Boolean(cursor);
       if (cursor) setLoadingMore(true);
       else setLoading(true);
       try {
@@ -129,6 +135,25 @@ export function CallsListClient() {
     },
     [buildParams]
   );
+
+  /** Ekrandaki listeyi yerinden oynatmadan tazeler; "Daha Fazla Yükle" ile gelen satırlar kalır. */
+  const refreshCalls = React.useCallback(async () => {
+    try {
+      const res = await fetch(`/api/santral/calls?${buildParams().toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return;
+      const fresh = (data.data ?? []) as Call[];
+      const ids = new Set(fresh.map((c) => c.id));
+      setCalls((prev) =>
+        extendedRef.current ? [...fresh, ...prev.filter((c) => !ids.has(c.id))] : fresh
+      );
+      if (!extendedRef.current) setNextCursor(data.next_cursor ?? null);
+    } catch {
+      // arka plan tazelemesi sessiz kalır
+    }
+  }, [buildParams]);
 
   const fetchLive = React.useCallback(async () => {
     try {
@@ -160,6 +185,11 @@ export function CallsListClient() {
       clearInterval(timer);
     };
   }, [fetchLive]);
+
+  useLiveEvents(["calls"], () => {
+    void fetchLive();
+    void refreshCalls();
+  });
 
   const handleHangup = async (callId: string) => {
     try {
@@ -235,7 +265,7 @@ export function CallsListClient() {
       <div className="grid gap-4 lg:grid-cols-12">
         <SectionCard
           title="Süren Aramalar"
-          description="Her 5 saniyede bir otomatik yenilenir"
+          description="Anlık yenilenir"
           icon={Radio}
           className="lg:col-span-7"
         >
@@ -252,7 +282,7 @@ export function CallsListClient() {
                 >
                   <div className="min-w-0">
                     <span className="font-medium text-foreground">
-                      {c.contact?.name ?? "Kişi"}
+                      {callTitle(c)}
                     </span>{" "}
                     <span className="font-mono text-muted-foreground">
                       {formatPhoneTR(c.direction === "inbound" ? c.from : c.to)}
@@ -341,7 +371,7 @@ export function CallsListClient() {
             <SelectContent>
               <SelectItem value="all">Tüm durumlar</SelectItem>
               <SelectItem value="queued">Sırada</SelectItem>
-              <SelectItem value="dialing,in_progress">Çalıyor / Konuşuyor</SelectItem>
+              <SelectItem value="dialing,in_progress">Aranıyor / Konuşuyor</SelectItem>
               <SelectItem value="completed">Tamamlandı</SelectItem>
               <SelectItem value="canceled">İptal edildi</SelectItem>
               <SelectItem value="expired">Süresi geçti</SelectItem>
@@ -433,7 +463,7 @@ export function CallsListClient() {
                       {c.direction === "inbound" ? "Gelen" : "Giden"}
                     </TableCell>
                     <TableCell className="text-sm font-medium">
-                      {c.contact?.name || "—"}
+                      {c.contact?.name || (c.trial ? "Deneme araması" : "—")}
                     </TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">
                       {formatPhoneTR(c.direction === "inbound" ? c.from : c.to)}

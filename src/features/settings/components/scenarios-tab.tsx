@@ -145,7 +145,7 @@ export function ScenariosTab() {
     return () => clearTimeout(timer);
   }, [fetchScenarios]);
 
-  // Poll test call result every 2s
+  // Poll test call result every second
   React.useEffect(() => {
     if (!testCall) return;
     if (["completed", "canceled", "expired"].includes(testCall.status)) return;
@@ -158,7 +158,7 @@ export function ScenariosTab() {
           if (data.ok && data.call) setTestCall(data.call);
         })
         .catch(() => {});
-    }, 2000);
+    }, 1000);
     return () => clearInterval(timer);
   }, [testCall]);
 

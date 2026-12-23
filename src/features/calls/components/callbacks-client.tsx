@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/ui-kit/page-header";
 import { SectionCard } from "@/components/ui-kit/section-card";
 import { StatusBadge } from "@/components/ui-kit/status-badge";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { formatDateTimeTR } from "@/lib/santral/scenario";
 import { CallDetailSheet } from "./call-detail-sheet";
 
@@ -41,15 +42,15 @@ export function CallbacksClient() {
   const [handlingId, setHandlingId] = React.useState<string | null>(null);
   const [selectedCallId, setSelectedCallId] = React.useState<string | null>(null);
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
+  const load = React.useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/santral/callbacks?filter=${filter}`, {
         cache: "no-store",
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        toast.error(data.error ?? "Liste yüklenemedi.");
+        if (!silent) toast.error(data.error ?? "Liste yüklenemedi.");
         return;
       }
       setItems(data.items ?? []);
@@ -57,7 +58,7 @@ export function CallbacksClient() {
         new CustomEvent("rt:callbacks-count", { detail: data.pendingCount ?? 0 })
       );
     } catch {
-      toast.error("Sunucuya ulaşılamadı.");
+      if (!silent) toast.error("Sunucuya ulaşılamadı.");
     } finally {
       setLoading(false);
     }
@@ -67,6 +68,8 @@ export function CallbacksClient() {
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
   }, [load]);
+
+  useLiveEvents(["calls"], () => void load(true));
 
   const handleMarkDone = async (jobId: string) => {
     setHandlingId(jobId);

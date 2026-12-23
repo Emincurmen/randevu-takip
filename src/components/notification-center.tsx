@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { cn, formatDateTimeShort } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -100,6 +101,8 @@ export function NotificationCenter({
     }, 30_000);
     return () => window.clearInterval(id);
   }, [fetchNotifications]);
+
+  useLiveEvents(["notifications"], () => void fetchNotifications());
 
   const handleResolve = async (
     notificationId: string,

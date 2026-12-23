@@ -500,6 +500,7 @@ model CallJob {
   handledAt     DateTime? @map("handled_at") @db.Timestamptz(6)
   errorCode     String?   @map("error_code")
   errorMessage  String?   @map("error_message")
+  cancelRequestedAt DateTime? @map("cancel_requested_at") @db.Timestamptz(6)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([firmId, externalId])

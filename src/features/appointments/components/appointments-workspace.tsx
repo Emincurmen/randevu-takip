@@ -17,6 +17,7 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from "@/components/ui-kit/segmented-control";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import type {
   SchedulingSettings,
   WorkingHours,
@@ -103,6 +104,8 @@ export function AppointmentsWorkspace({
   });
   const [livePendingCount, setLivePendingCount] = React.useState<number | null>(null);
   const pendingCount = livePendingCount ?? initialPendingCount;
+
+  useLiveEvents(["appointments"], () => router.refresh());
 
   React.useEffect(() => {
     dispatchPendingCount(initialPendingCount);

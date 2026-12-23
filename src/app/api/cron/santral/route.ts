@@ -4,6 +4,7 @@ import {
   cleanupOldSantralEvents,
   pullEvents,
   reconcileCalls,
+  retryCancels,
   sendPendingCalls,
 } from "@/lib/santral/call-jobs";
 import { syncAllCallEnabledFirms } from "@/lib/santral/sync-firm";
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
   try {
     if (task === "pending" || task === "all") {
       result.pending = await sendPendingCalls();
+      result.cancels = await retryCancels();
     }
     if (task === "events" || task === "all") {
       result.events = await pullEvents();

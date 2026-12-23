@@ -28,7 +28,7 @@ export async function GET() {
       cachedForFirm(firmId, `stats:${today}:${today}:`, 10_000, () =>
         s.stats({ date_from: today, date_to: today })
       ),
-      cachedForFirm(firmId, "calls:live", 5_000, () =>
+      cachedForFirm(firmId, "calls:live", 2_000, () =>
         s.calls({ status: "live", limit: 20 })
       ),
       cachedForFirm(firmId, "queue", 6_000, () => s.queue()),

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { DataTableShell } from "@/components/ui-kit/data-table-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { updateAppointmentGroupStatus } from "@/lib/actions/appointments";
+import { sentCallLabel } from "@/lib/santral/scenario";
 import type { PaginationMeta } from "@/lib/pagination";
 import { formatDisplayPhone } from "@/lib/phone";
 import {
@@ -129,6 +131,11 @@ export function HistoryAppointmentsPanel({
   }, [datePreset, todayKey]);
 
   const [refreshTick, setRefreshTick] = React.useState(0);
+  const silentRef = React.useRef(false);
+  useLiveEvents(["appointments"], () => {
+    silentRef.current = true;
+    setRefreshTick((t) => t + 1);
+  });
 
   const reloadHistory = React.useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -137,7 +144,8 @@ export function HistoryAppointmentsPanel({
   React.useEffect(() => {
     let cancelled = false;
     async function load() {
-      setLoading(true);
+      if (!silentRef.current) setLoading(true);
+      silentRef.current = false;
       try {
         const qs = new URLSearchParams({
           tab: "history",
@@ -344,7 +352,7 @@ export function HistoryAppointmentsPanel({
                       {group.callJob.status === "pending"
                         ? "Arama planlandı"
                         : group.callJob.status === "sent"
-                          ? "Santralde sırada"
+                          ? sentCallLabel(group.callJob)
                           : group.callJob.status === "error"
                             ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
                             : (group.callJob.resultText ?? "Arama bitti")}
@@ -446,7 +454,7 @@ export function HistoryAppointmentsPanel({
                               {group.callJob.status === "pending"
                                 ? "Arama planlandı"
                                 : group.callJob.status === "sent"
-                                  ? "Santralde sırada"
+                                  ? sentCallLabel(group.callJob)
                                   : group.callJob.status === "error"
                                     ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
                                     : (group.callJob.resultText ?? "Arama bitti")}

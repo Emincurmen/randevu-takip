@@ -56,7 +56,7 @@ import type {
   AppointmentPermissionsContext,
   AppointmentTenantContext,
 } from "@/features/appointments/types";
-import { formatDateTimeTR } from "@/lib/santral/scenario";
+import { formatDateTimeTR, sentCallLabel } from "@/lib/santral/scenario";
 import { AppointmentStatusBadge } from "./appointment-status-badge";
 
 interface AppointmentDetailPopoverProps {
@@ -321,7 +321,7 @@ export function AppointmentDetailPopover({
                     </p>
                   ) : appointment.callJob.status === "sent" ? (
                     <p className="text-muted-foreground">
-                      Santralde sırada / aranıyor
+                      {sentCallLabel(appointment.callJob)}
                     </p>
                   ) : appointment.callJob.status === "error" ? (
                     <p className="text-destructive">

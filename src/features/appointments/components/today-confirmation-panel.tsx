@@ -74,7 +74,7 @@ import {
 } from "@/lib/whatsapp/templates";
 import { dispatchPendingCount } from "@/features/appointments/lib/pending-count";
 import { APPOINTMENT_SOURCE_LABELS } from "@/features/appointments/status-config";
-import { formatDateTimeTR } from "@/lib/santral/scenario";
+import { formatDateTimeTR, sentCallLabel } from "@/lib/santral/scenario";
 import type {
   AppointmentGroupListItem,
   AppointmentPermissionsContext,
@@ -496,7 +496,7 @@ export function TodayConfirmationPanel({
                             {group.callJob.status === "pending"
                               ? `Aranacak: ${formatDateTimeTR(group.callJob.scheduledAt)}`
                               : group.callJob.status === "sent"
-                                ? "Santralde sırada"
+                                ? sentCallLabel(group.callJob)
                                 : group.callJob.status === "error"
                                   ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
                                   : (group.callJob.resultText ?? "Arama bitti")}

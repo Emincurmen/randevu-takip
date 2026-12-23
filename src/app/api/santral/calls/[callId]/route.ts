@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { santral } from "@/lib/santral/client";
+import { cachedForFirm, santral } from "@/lib/santral/client";
 import { requireSantralTenant, santralErrorResponse } from "@/lib/santral/route-auth";
 
 export const runtime = "nodejs";
@@ -19,7 +19,9 @@ export async function GET(_req: Request, context: Ctx) {
 
   try {
     // Session-scoped firmId guarantees another firm's callId returns 404 NOT_FOUND.
-    const call = await santral(auth.firmId).call(callId);
+    const call = await cachedForFirm(auth.firmId, `call:${callId}`, 800, () =>
+      santral(auth.firmId).call(callId)
+    );
     return NextResponse.json({ ok: true, call });
   } catch (err) {
     return santralErrorResponse(err);

@@ -124,7 +124,7 @@ export function PhoneLineTab() {
     return () => clearInterval(timer);
   }, [lines]);
 
-  // 2s polling for active test call (Section 9.3)
+  // 1s polling for active test call (Section 9.3)
   React.useEffect(() => {
     if (!testCall) return;
     if (["completed", "canceled", "expired"].includes(testCall.status)) return;
@@ -140,7 +140,7 @@ export function PhoneLineTab() {
           }
         })
         .catch(() => {});
-    }, 2000);
+    }, 1000);
 
     return () => clearInterval(timer);
   }, [testCall]);

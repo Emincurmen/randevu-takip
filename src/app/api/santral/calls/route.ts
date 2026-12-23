@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (query.status === "live") {
-      const data = await cachedForFirm(auth.firmId, "calls:live", 5_000, () =>
+      const data = await cachedForFirm(auth.firmId, "calls:live", 2_000, () =>
         s.calls(query)
       );
       return NextResponse.json({ ok: true, ...data });

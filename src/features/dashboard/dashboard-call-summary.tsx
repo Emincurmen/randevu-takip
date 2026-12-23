@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui-kit/section-card";
 import { StatusBadge } from "@/components/ui-kit/status-badge";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { formatDateTimeTR, type Call, type Queue } from "@/lib/santral/scenario";
 
 type SummaryPayload = {
@@ -52,6 +53,8 @@ export function DashboardCallSummary() {
       clearInterval(timer);
     };
   }, [load]);
+
+  useLiveEvents(["calls"], () => void load());
 
   if (!data) return null;
 

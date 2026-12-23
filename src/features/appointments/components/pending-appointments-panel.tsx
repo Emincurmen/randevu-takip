@@ -19,6 +19,7 @@ import { DataTableShell } from "@/components/ui-kit/data-table-shell";
 import { SegmentedControl } from "@/components/ui-kit/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -38,7 +39,7 @@ import {
 } from "@/lib/whatsapp/templates";
 import { dispatchPendingCount } from "@/features/appointments/lib/pending-count";
 import { APPOINTMENT_SOURCE_LABELS } from "@/features/appointments/status-config";
-import { formatDateTimeTR } from "@/lib/santral/scenario";
+import { formatDateTimeTR, sentCallLabel } from "@/lib/santral/scenario";
 import type {
   AppointmentGroupListItem,
   AppointmentPermissionsContext,
@@ -91,6 +92,11 @@ export function PendingAppointmentsPanel({
   }, [searchInput]);
 
   const [refreshTick, setRefreshTick] = React.useState(0);
+  const silentRef = React.useRef(false);
+  useLiveEvents(["appointments"], () => {
+    silentRef.current = true;
+    setRefreshTick((t) => t + 1);
+  });
 
   const reloadPending = React.useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -99,7 +105,8 @@ export function PendingAppointmentsPanel({
   React.useEffect(() => {
     let cancelled = false;
     async function load() {
-      setLoading(true);
+      if (!silentRef.current) setLoading(true);
+      silentRef.current = false;
       try {
         const qs = new URLSearchParams({
           tab: "pending",
@@ -296,7 +303,7 @@ export function PendingAppointmentsPanel({
                           {group.callJob.status === "pending"
                             ? `Aranacak: ${formatDateTimeTR(group.callJob.scheduledAt)}`
                             : group.callJob.status === "sent"
-                              ? "Santralde sırada"
+                              ? sentCallLabel(group.callJob)
                               : group.callJob.status === "error"
                                 ? `Aranamadı: ${group.callJob.errorMessage ?? group.callJob.errorCode}`
                                 : (group.callJob.resultText ?? "Arama bitti")}

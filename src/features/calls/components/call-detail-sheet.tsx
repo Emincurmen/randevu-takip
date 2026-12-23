@@ -11,13 +11,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { StatusBadge, type StatusTone } from "@/components/ui-kit/status-badge";
 import {
   CALL_STATUS_LABELS,
   CALL_STEP_LABELS,
+  callTitle,
   formatDateTimeTR,
   formatDurationTR,
   formatPhoneTR,
+  formatTimeTR,
   OUTCOME_LABELS,
   type Call,
   type CallStep,
@@ -102,6 +105,39 @@ export function CallDetailSheet({
     };
   }, [callId]);
 
+  /** Açık detayı yükleniyor göstergesi olmadan tazeler. */
+  const refresh = React.useCallback(async () => {
+    if (!callId) return;
+    try {
+      const res = await fetch(`/api/santral/calls/${encodeURIComponent(callId)}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        // Bu sırada başka arama açıldıysa geç gelen cevap onun üstüne yazmaz
+        setCall((prev) => (prev && prev.id !== data.call.id ? prev : data.call));
+      }
+    } catch {
+      // geçici kopukluk: bir sonraki tazeleme dener
+    }
+  }, [callId]);
+
+  // Arama sürerken adımlar saniyesinde görünsün
+  const liveStatus = call && call.id === callId ? call.status : null;
+  React.useEffect(() => {
+    if (liveStatus !== "queued" && liveStatus !== "dialing" && liveStatus !== "in_progress") {
+      return;
+    }
+    const timer = setInterval(
+      () => {
+        if (document.visibilityState === "visible") void refresh();
+      },
+      liveStatus === "queued" ? 3000 : 1000
+    );
+    return () => clearInterval(timer);
+  }, [liveStatus, refresh]);
+  useLiveEvents(["calls"], () => void refresh());
+
   const handleAction = async (kind: "cancel" | "hangup") => {
     if (!call) return;
     setActing(true);
@@ -132,7 +168,7 @@ export function CallDetailSheet({
           <SheetTitle>Arama Detayı</SheetTitle>
           <SheetDescription>
             {call
-              ? `${call.contact?.name ?? "Kişi"} · ${formatPhoneTR(
+              ? `${callTitle(call)} · ${formatPhoneTR(
                   call.direction === "inbound" ? call.from : call.to
                 )}`
               : "Santral adım geçmişi ve arama bilgileri"}
@@ -225,6 +261,18 @@ export function CallDetailSheet({
                 </div>
               </div>
 
+              {call.status === "queued" && call.attempts > 0 ? (
+                <p className="rounded-lg border border-border/70 bg-muted/20 p-3 text-xs text-muted-foreground">
+                  {call.attempts}. deneme sonucu:{" "}
+                  <strong className="text-foreground">
+                    {call.last_outcome ? OUTCOME_LABELS[call.last_outcome] : "Ulaşılamadı"}
+                  </strong>
+                  {call.next_attempt_at
+                    ? `. ${formatDateTimeTR(call.next_attempt_at)} sonrası yeniden aranacak.`
+                    : ". Yeniden aranacak."}
+                </p>
+              ) : null}
+
               {call.transfer ? (
                 <div className="rounded-lg border border-border/70 bg-muted/20 p-3 text-xs space-y-1">
                   <div className="font-medium text-foreground">Temsilci Aktarımı</div>
@@ -257,7 +305,7 @@ export function CallDetailSheet({
                             {CALL_STEP_LABELS[ev.type] ?? ev.type}
                           </span>
                           <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
-                            {formatDateTimeTR(ev.at)}
+                            {formatTimeTR(ev.at, true)}
                           </span>
                         </div>
                         {ev.detail ? (
